@@ -27,11 +27,12 @@ function pick(list,count,special){
    let recentCorrect=new Set(last.correctKeys||[]);
    if(!last.correctKeys&&state.mode==='v')for(let word of last.words||[])recentCorrect.add('v:'+word);
    take(2,p=>missed.has(p.key)&&weak(p),'weak');
-   take(2-chosen.length,p=>p.level<=1&&weak(p)&&!recentCorrect.has(p.key),'weak');
    take(3,p=>p.level===1&&stat(p).seen===0&&!recentCorrect.has(p.key),'new');
+   if(round>20)take(1,p=>p.level===2&&stat(p).seen===0&&!recentCorrect.has(p.key),'new');
    take(1,p=>p.level===0&&stat(p).seen===0&&!recentCorrect.has(p.key),'new');
-   take(1,p=>p.level<=1&&stat(p).seen>0&&stat(p).streak<3&&!recentCorrect.has(p.key),'easy');
-   if(chosen.length<6)take(6-chosen.length,p=>p.level<=1&&stat(p).seen===0&&!recentCorrect.has(p.key),'new');
+   if(chosen.length<7)take(7-chosen.length,p=>p.level<=1&&stat(p).seen===0&&!recentCorrect.has(p.key),'new');
+   if(chosen.length<6)take(6-chosen.length,p=>p.level<=1&&weak(p)&&stat(p).ok===0&&!recentCorrect.has(p.key),'weak');
+   if(chosen.length<6)take(6-chosen.length,p=>p.level<=1&&weak(p)&&!recentCorrect.has(p.key),'weak');
    return chosen;
  }
  const isBoss=special&&state.mode==='v'&&(state.domain==='all'||state.domain==='exam');
