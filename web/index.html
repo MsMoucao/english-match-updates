@@ -2,11 +2,14 @@
 *{box-sizing:border-box} :root{--ink:#263932;--muted:#64746c;--green:#23624d;--pale:#e6efe9;--border:#dbe2da;--bg:#f6f7f4} body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.45}button,select,textarea{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation} button:focus-visible,select:focus-visible{outline:3px solid #a9bda3;outline-offset:2px}main{max-width:710px;margin:auto;padding:16px 14px 36px}header{display:flex;justify-content:space-between;align-items:center;gap:12px} h1{font-size:23px;margin:0;letter-spacing:.02em} .eyebrow{font-size:11px;color:var(--muted);letter-spacing:.12em;font-weight:700} .tiny{font-size:12px;color:var(--muted)} .tabs{display:flex;background:#e6eae4;padding:4px;border-radius:12px;margin:15px 0 12px;gap:4px}.tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:11px 4px;font-weight:650}.tabs .active{background:white;box-shadow:0 1px 3px #233b2715;color:var(--green)}.panel{background:white;border:1px solid var(--border);border-radius:16px;padding:12px;box-shadow:0 3px 10px #20372d05}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:11px}.round{font-size:19px;font-weight:700}.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px}.sub{font-size:12px;color:var(--muted)}.progress{height:5px;background:#e9ede8;border-radius:6px;overflow:hidden;margin:8px 0 12px}.progress>div{height:100%;background:var(--green);transition:width .2s}.controls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;flex-wrap:wrap}.controls select{max-width:100%;border:1px solid var(--border);border-radius:8px;background:white;padding:7px;font-size:12px}.linkbtn{background:none;border:0;color:var(--green);padding:5px;font-size:12px;text-decoration:underline}.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.board.grammar{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.tile{min-height:68px;border:1px solid #d4ddd3;border-bottom:3px solid #c4d1c5;border-radius:10px;background:#f9faf7;font-size:clamp(12px,3.7vw,17px);padding:7px 4px;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;line-height:1.24;transition:background .13s,opacity .15s,transform .12s}.grammar .tile{min-height:57px;font-size:clamp(12px,3.5vw,16px);padding:6px}.tile.selected{background:#dcece3;border-color:#427c65;box-shadow:0 0 0 1px #427c65 inset;transform:translateY(1px)}.tile.wrong{background:#fae4de;border-color:#cb765e}.tile.gone{visibility:hidden;pointer-events:none}.tile.hint{outline:2px dashed #b28a44;outline-offset:-4px}.status{min-height:48px;font-size:13px;color:#466154;background:#f1f5f0;margin-top:10px;padding:9px 10px;border-radius:9px;overflow-wrap:anywhere}.status strong{color:var(--ink)}.primary{background:var(--green);color:white;border:0;border-radius:10px;padding:11px 14px;font-weight:650}.secondary{background:white;color:var(--green);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-weight:600}.full{width:100%;margin-top:10px}.stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;gap:8px;text-align:center}.stat{background:white;border:1px solid var(--border);border-radius:12px;padding:9px 3px}.stat b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}details{margin-top:12px;border-top:1px solid var(--border);padding-top:10px}summary{cursor:pointer;font-size:13px;color:var(--green);font-weight:600} .reviewrow{padding:8px 0;border-bottom:1px solid #e6ebe5;font-size:13px;overflow-wrap:anywhere}.reviewrow strong{display:block}.reviewrow span{color:var(--muted)} .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions>*{flex:1}.hidden{display:none!important}textarea{width:100%;min-height:105px;border:1px solid var(--border);border-radius:8px;padding:8px;resize:vertical} .special{color:#926421;font-weight:700}.pill{font-size:11px;padding:4px 8px;border:1px solid #d6dfd4;border-radius:20px;color:var(--muted);white-space:nowrap}.error{color:#9d493a}.done{background:#e6efe9;color:var(--green);text-align:center;padding:18px;border-radius:12px;margin-top:10px}.done b{font-size:19px}.grammar .tile.answer{background:#fff}.grammar .tile.answer.selected{background:#dcece3}.grammar .tile.answer.wrong{background:#fae4de}.foot{margin-top:12px;font-size:11px;color:var(--muted)}a{color:var(--green)}@media(max-width:360px){main{padding:12px 8px}.board{gap:5px}.tile{min-height:60px}.panel{padding:9px}}@media(min-width:560px){.tile{min-height:74px}.grammar .tile{min-height:57px}}
 .plan-head,.plan-label{display:flex;align-items:center;justify-content:space-between;gap:8px}.plan-head{flex-wrap:wrap}.plan-head input{font:inherit;padding:7px;border:1px solid var(--border);border-radius:8px;max-width:100%}.plan-row{margin-top:12px;font-size:13px}.plan-row .progress{height:9px}.plan-label b{white-space:nowrap}
 .board-frame{position:relative}
+.board-frame.board-paused{border-radius:14px;background:radial-gradient(ellipse at 15% 15%,#d3e9db 0,transparent 65%),radial-gradient(ellipse at 90% 75%,#e8e5ce 0,transparent 62%),#edf3eb}
 .board-paused .board,.board-paused .status{visibility:hidden;pointer-events:none}
 .pause-cover[hidden]{display:none}
-.pause-cover{position:absolute;inset:0;z-index:1;border:1px solid var(--border);border-radius:12px;background:#f1f5f1;padding:22px 12px;text-align:center}
-.pause-cover p{margin:0 0 10px}.pause-toggle{min-height:40px;min-width:58px}
-</style></head><body><main><header><div><div class="eyebrow">DAILY ENGLISH · MATCH & LEARN</div><h1>英语连连看</h1></div><span class="pill" id="bank"></span></header><nav class="tabs" id="trainingTabs"><button id="vTab">词汇训练</button><button id="gTab">语法训练</button></nav><section class="panel"><div class="toolbar"><div><div class="round" id="round"></div><div class="sub" id="type"></div></div><div style="text-align:right"><div class="sub">剩余奖励时间</div><div class="timer" id="timer">00:00</div><div class="sub" id="score"></div><button class="linkbtn pause-toggle" id="pauseToggle" type="button" aria-pressed="false">暂停</button></div></div><div class="progress"><div id="bar"></div></div><div class="controls" id="trainingControls"><select id="domain" aria-label="词库范围"><option value="all">全部词库 · 混合</option><option value="exam">申硕通用</option><option value="tech">计算机</option><option value="biz">商务英语</option><option value="custom">自定义词库</option></select><select id="difficulty" aria-label="难度"><option value="adaptive">渐进 · 少量新知识</option><option value="easy">基础巩固</option><option value="hard">提高强化</option></select><button class="linkbtn" id="hint">提示</button><button class="linkbtn" id="skip">换一组</button><button class="linkbtn" id="guess" disabled>刚才是猜的</button><button class="linkbtn" id="known" disabled>确定已会</button></div><div id="boardFrame" class="board-frame">
+.pause-cover{position:absolute;inset:0;z-index:1;border:1px solid #ffffffb8;border-radius:14px;background:linear-gradient(150deg,#ffffffb8,#f3f7ee85);-webkit-backdrop-filter:blur(14px) saturate(1.15);backdrop-filter:blur(14px) saturate(1.15);box-shadow:inset 0 1px 0 #fff,0 3px 14px #26393214;padding:30px 12px;text-align:center}
+.pause-cover p{margin:0 0 12px;font-size:19px;font-weight:650}
+.pause-cover button,.pause-toggle{min-height:48px;min-width:112px;font-size:16px}
+.pause-toggle{margin-top:5px}
+</style></head><body><main><header><div><div class="eyebrow">DAILY ENGLISH · MATCH & LEARN</div><h1>英语连连看</h1></div><span class="pill" id="bank"></span></header><nav class="tabs" id="trainingTabs"><button id="vTab">词汇训练</button><button id="gTab">语法训练</button></nav><section class="panel"><div class="toolbar"><div><div class="round" id="round"></div><div class="sub" id="type"></div></div><div style="text-align:right"><div class="sub">剩余奖励时间</div><div class="timer" id="timer">00:00</div><div class="sub" id="score"></div><button class="secondary pause-toggle" id="pauseToggle" type="button" aria-pressed="false">暂停</button></div></div><div class="progress"><div id="bar"></div></div><div class="controls" id="trainingControls"><select id="domain" aria-label="词库范围"><option value="all">全部词库 · 混合</option><option value="exam">申硕通用</option><option value="tech">计算机</option><option value="biz">商务英语</option><option value="custom">自定义词库</option></select><select id="difficulty" aria-label="难度"><option value="adaptive">渐进 · 少量新知识</option><option value="easy">基础巩固</option><option value="hard">提高强化</option></select><button class="linkbtn" id="hint">提示</button><button class="linkbtn" id="skip">换一组</button><button class="linkbtn" id="guess" disabled>刚才是猜的</button><button class="linkbtn" id="known" disabled>确定已会</button></div><div id="boardFrame" class="board-frame">
   <div id="board" class="board"></div>
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <div id="pauseCover" class="pause-cover" hidden><p>已暂停</p><button id="pauseResume" class="primary" type="button">继续配对</button></div>
@@ -39,6 +42,7 @@ let wordBoard = 0;
 let lastMatchEvidence = null;
 let activeSpecial = false;
 let pausedAt = null;
+let difficultyBeforeResult = null;
 
 function recognitionLevel(s) {
   if (!s.seen) return 0;
@@ -169,7 +173,59 @@ function wordRecognitionLabel(s) {
 function todayKey(){let d=new Date(Date.now());return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 function dateDay(value){if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return NaN;let [y,m,d]=value.split('-').map(Number),time=Date.UTC(y,m-1,d),check=new Date(time);return check.getUTCFullYear()===y&&check.getUTCMonth()+1===m&&check.getUTCDate()===d?time/86400000:NaN}
 function renderExamPlan(total,correct,known,coreKnown){let setBar=(name,value,maximum)=>{$(name+'BarLabel').textContent=value+' / '+maximum;$(name+'Bar').style.width=(maximum?Math.min(100,value/maximum*100):0)+'%'};setBar('correct',correct,total);setBar('mastered',known,total);setBar('core',coreKnown,CORE_KEYS.size);let today=todayKey(),plan=state.examPlan;$('examDate').min=today;$('examDate').value=plan?.date||'';lastPlanDay=today;if(!plan||!Number.isFinite(dateDay(plan.date))){$('examCountdown').textContent='设置考试日期后显示剩余天数。';$('timeBarLabel').textContent='未设置';$('timeBar').style.width='0%';$('paceStatus').textContent='设置考试日期后，按核心主动词计算是否赶上进度。';$('coreTarget').classList.add('hidden');return}let start=dateDay(plan.startDate),exam=dateDay(plan.date),now=dateDay(today);if(!Number.isFinite(start)||start>exam)start=now;let span=Math.max(1,exam-start),elapsed=Math.max(0,Math.min(1,(now-start)/span)),remaining=Math.max(0,exam-now),percent=Math.round(elapsed*100);$('examCountdown').textContent=remaining?`距考试还有 ${remaining} 天`:'考试日期已到';$('timeBarLabel').textContent=percent+'% 已过';$('timeBar').style.width=(elapsed*100)+'%';let baseline=Math.max(0,Math.min(CORE_KEYS.size,Number(plan.startCoreKnown)||0)),required=Math.round(baseline+(CORE_KEYS.size-baseline)*elapsed),gap=coreKnown-required;$('coreTarget').classList.remove('hidden');$('coreTarget').style.left=(required/CORE_KEYS.size*100)+'%';$('paceStatus').textContent=elapsed===0?`从今天起算；当前确认掌握 ${coreKnown} 个核心词。`:gap>=0?`核心词进度领先计划 ${gap} 个（今日目标 ${required} 个；橙线）。`:`核心词进度落后计划 ${-gap} 个（今日目标 ${required} 个；橙线）。`}
-const CHALLENGE_WORDS=new Set('abolish abrupt absurd abundance accelerate accountable accumulate acknowledge adequate advocate allocate ambiguous amend anticipate apparent arbitrary ascertain assert attribute authentic autonomy bias coherent coincide collaborate compensate complement comprehensive comprise conceive concise confine conform constrain contemplate contradict conventional correlate designate diminish discriminate explicit facilitate fluctuate hypothesis incentive intrinsic legitimate marginal mediate nevertheless notion offset overlap parameter precede preliminary presume reconcile refine reinforce reluctant render restrain robust sophisticated tentative transparent valid verify'.split(' '));function challengeMode(){return state.mode==='v'&&(state.domain==='all'||state.domain==='exam')&&state.perfectStreak.v>=2&&!recoveryMode()&&!currentSpecial()&&!reviewMode}
+const CHALLENGE_WORDS=new Set('abolish abrupt absurd abundance accelerate accountable accumulate acknowledge adequate advocate allocate ambiguous amend anticipate apparent arbitrary ascertain assert attribute authentic autonomy bias coherent coincide collaborate compensate complement comprehensive comprise conceive concise confine conform constrain contemplate contradict conventional correlate designate diminish discriminate explicit facilitate fluctuate hypothesis incentive intrinsic legitimate marginal mediate nevertheless notion offset overlap parameter precede preliminary presume reconcile refine reinforce reluctant render restrain robust sophisticated tentative transparent valid verify'.split(' '));
+
+function difficultyScope() {
+  return [state.mode, state.mode === 'v' ? state.domain : '', state.difficulty].join(':');
+}
+
+function difficultyLimit() {
+  if (state.mode === 'g' || state.difficulty === 'easy') return 0;
+  if (state.domain !== 'all' && state.domain !== 'exam') return state.difficulty === 'hard' ? 2 : 0;
+  return 3;
+}
+
+function difficultyPace() {
+  const savedPace = state.difficultyPaces?.[difficultyScope()];
+  if (savedPace && Number.isInteger(savedPace.step)) return savedPace;
+  const base = state.difficulty === 'hard' ? 2 : 0;
+  return {step: Math.min(base, difficultyLimit()), good: 0, tough: 0};
+}
+
+function adjustDifficulty(pace, good, tough) {
+  const result = {...pace};
+  result.good = good ? (result.good || 0) + 1 : 0;
+  result.tough = tough ? (result.tough || 0) + 1 : 0;
+  if (result.tough >= 2) {
+    result.step = Math.max(-1, result.step - 1);
+    result.tough = 0;
+  } else if (result.good >= 2) {
+    result.step = Math.min(difficultyLimit(), result.step + 1);
+    result.good = 0;
+  }
+  return result;
+}
+
+function restoreDifficultyPace() {
+  if (state.difficultyPaces) return;
+  state.difficultyPaces = {};
+  const previous = (state.history?.[state.mode] || []).filter(entry => Number.isInteger(entry.round) &&
+    entry.round % 10 !== 0 && (state.mode === 'g' || !entry.domain || entry.domain === state.domain)).slice(-6);
+  state.difficultyPaces[difficultyScope()] = previous.reduce((pace, entry) => adjustDifficulty(
+    pace, entry.errors === 0 && !entry.missedKeys?.length, entry.errors >= 2
+  ), difficultyPace());
+}
+
+function recordDifficultyResult() {
+  if (reviewMode || currentSpecial()) return;
+  const scope = difficultyScope();
+  if (!difficultyBeforeResult) difficultyBeforeResult = {...difficultyPace()};
+  state.difficultyPaces[scope] = adjustDifficulty(difficultyBeforeResult, completedPerfect, mistakes >= 2);
+}
+
+function challengeMode() {
+  return state.mode === 'v' && difficultyPace().step > 0 && !currentSpecial() && !reviewMode;
+}
 function vocabPool(){let all=[...VOCAB,...state.custom];return state.domain==='all'?all:all.filter(p=>p.domain===state.domain)}
 function pool() {
   if (state.mode === 'g') return GRAMMAR.map(p => ({...p, a: p.prompt, b: p.answer, note: p.note}));
@@ -196,7 +252,7 @@ const SYNONYM_LINKS = new Set(SYN.flatMap(pair => {
   return [a + '|' + b, b + '|' + a];
 }));
 
-function chapterSynonyms(list, chapter, count, canIntroduce = () => false) {
+function chapterSynonyms(list, chapter, count, canIntroduce = () => false, retryKeys = null) {
   const byKey = new Map(list.map(p => [p.key, p]));
   const candidates = [];
   for (const entry of SYN) {
@@ -207,7 +263,7 @@ function chapterSynonyms(list, chapter, count, canIntroduce = () => false) {
     if (!missing.every(canIntroduce) || (missing.length === 2 && norm(first.b) === norm(second.b))) continue;
     const key = 'syn:' + entry.word + '|' + entry.syn;
     const previous = stat({key});
-    if (previous.ok > 0 && previous.last + 7 * DAY_MS > Date.now()) continue;
+    if (retryKeys ? !retryKeys.has(key) : previous.ok > 0 && previous.last + 7 * DAY_MS > Date.now()) continue;
     candidates.push({
       ...entry, key, a, b,
       wordKeys: [first.key, second.key], missing
@@ -230,9 +286,22 @@ function chapterSynonyms(list, chapter, count, canIntroduce = () => false) {
   return selected;
 }
 
+function selectBoss(list, count) {
+  const chapter = chapterWordKeys();
+  const round = state.round.v, domain = state.domain;
+  const saved = state.bossBoard;
+  if (saved?.round === round && saved.domain === domain && Array.isArray(saved.keys)) {
+    const replay = chapterSynonyms(list, chapter, count, undefined, new Set(saved.keys));
+    if (replay.length >= 2) return replay;
+  }
+  const selected = chapterSynonyms(list, chapter, count);
+  if (selected.length >= 2) state.bossBoard = {round, domain, keys: selected.map(pair => pair.key)};
+  return selected;
+}
+
 function pickWords(list, count) {
   const history = state.history?.v || [];
-  const recent = history.at(-1);
+  const recent = [...history].reverse().find(entry => entry.round % 10 !== 0 && (!entry.domain || entry.domain === state.domain));
   const recovering = recoveryMode() && !reviewMode;
   const lastMissed = new Set(recent?.missedKeys || []);
   const lastCorrect = new Set(recent?.correctKeys || (recent?.words || []).map(word => 'v:' + word).filter(key => !lastMissed.has(key)));
@@ -243,8 +312,8 @@ function pickWords(list, count) {
   const keys = new Set();
   const labels = new Set();
   const available = shuffle(list).filter(p => !recovering || !lastCorrect.has(p.key)).map(p => ({p, s: stat(p)}));
-  const challenge = challengeMode();
-  const level = state.difficulty === 'easy' || recovering ? 1 : challenge || state.difficulty === 'hard' || state.round.v > 60 ? 2 : 1;
+  const advancedSlots = Math.max(0, difficultyPace().step);
+  const level = 1;
   const unseen = ({s}) => !s.seen && !isMastered(s);
   const practice = ({s}) => needsVocabularyPractice(s);
   const due = ({s}) => vocabularyReviewDue(s, now);
@@ -275,15 +344,15 @@ function pickWords(list, count) {
   const activeNew = item => unseen(item) && CORE_KEYS.has(item.p.key) && item.p.level <= level;
   const normalNew = item => unseen(item) && item.p.level <= level;
   if (!reviewMode) {
-    const pending = available.filter(item => practice(item) && due(item) && item.s.recognition?.pending).length;
-    const quota = recovering || state.difficulty === 'easy' || pending >= 5 ? 2 : challenge || state.difficulty === 'hard' ? 4 : 3;
+    const normalQuota = state.difficulty === 'easy' ? 2 : state.difficulty === 'hard' ? 4 : 3;
+    const quota = recovering ? normalQuota - 1 : normalQuota;
     const left = () => Math.min(count, quota) - chosen.filter(p => !stat(p).seen).length;
     const advancedNew = item => unseen(item) && item.p.domain === 'exam' &&
       CHALLENGE_WORDS.has(norm(item.p.word)) && item.p.level >= 2;
-    if (challenge) take(Math.min(3, left()), advancedNew);
-    if (recovering && state.round.v > 20 && state.difficulty !== 'easy') {
-      take(state.difficulty === 'hard' ? 2 : 1, advancedNew);
-    }
+    const wanted = Math.min(advancedSlots, left());
+    take(wanted, advancedNew);
+    const advancedPicked = chosen.filter(p => p.level >= 2 && !stat(p).seen).length;
+    take(wanted - advancedPicked, item => unseen(item) && CORE_KEYS.has(item.p.key) && item.p.level >= 2);
     if (!recovering && state.round.v % 10 !== 0 && count > 2) {
       const plan = chapterSynonyms(list, chapterWordKeys(), count, p => {
         const s = stat(p);
@@ -315,7 +384,7 @@ function pickWords(list, count) {
 }
 
 function pick(list,count,special){
- if(state.mode==='v')return special ? chapterSynonyms(list,chapterWordKeys(),count) : pickWords(list,count);
+ if(state.mode==='v')return special ? selectBoss(list,count) : pickWords(list,count);
  let chosen=[],labels=new Set(),keys=new Set(),slots=new Set(),round=state.round[state.mode];
  const weak=p=>stat(p).wrong>0&&!isMastered(stat(p));
  const familiar=p=>isMastered(stat(p));
@@ -362,11 +431,18 @@ function pick(list,count,special){
  // If a narrow pool lacks enough easy cards, make a shorter board rather than flooding with unfamiliar words.
  return chosen;
 }
-function recoveryMode(){let round=state.round[state.mode],last=(state.history?.[state.mode]||[]).at(-1);return state.recoveryRound[state.mode]===round||!!(last&&last.errors>=2&&(last.round==null||last.round===round-1)&&(state.mode!=='v'||!last.domain||last.domain===state.domain))}
-function currentSpecial(){return state.round[state.mode]%10===0&&!recoveryMode()}
+function recoveryMode(){return !currentSpecial()&&!reviewMode&&difficultyPace().step<0}
+function currentSpecial(){return state.round[state.mode]%10===0}
 function clearAdvance(){if(advanceTimer){clearTimeout(advanceTimer);advanceTimer=null}}
-function nextRound(){if(pausedAt!==null||!finished||!pairs.length)return;clearAdvance();state.round[state.mode]++;if((state.round[state.mode]-1)%10===0){state.chapterScore[state.mode]=100;state.chapterEarned[state.mode]=0}reviewMode=false;start()}
-function restartChapter(){let mode=state.mode,first=Math.floor((state.round[mode]-1)/10)*10+1;state.bonusPoints=Math.max(0,state.bonusPoints-state.chapterEarned[mode]);state.bonusAwarded[mode]=first-1;state.chapterEarned[mode]=0;state.chapterScore[mode]=100;state.perfectStreak[mode]=0;state.round[mode]=first;state.recoveryRound[mode]=first;reviewMode=false;start();$('status').textContent=`本章分扣完，已回到第 ${first} 关（本章 1/10）。`}
+function nextRound(){if(pausedAt!==null||!finished||!pairs.length)return;clearAdvance();if(state.mode==='v')delete state.bossBoard;state.round[state.mode]++;if((state.round[state.mode]-1)%10===0){state.chapterScore[state.mode]=100;state.chapterEarned[state.mode]=0}reviewMode=false;start()}
+function restartChapter(){completedPerfect=false;recordDifficultyResult();let mode=state.mode,first=Math.floor((state.round[mode]-1)/10)*10+1;state.bonusPoints=Math.max(0,state.bonusPoints-state.chapterEarned[mode]);state.bonusAwarded[mode]=first-1;state.chapterEarned[mode]=0;state.chapterScore[mode]=100;state.perfectStreak[mode]=0;state.round[mode]=first;reviewMode=false;start();$('status').textContent=`本章分扣完，已回到第 ${first} 关（本章 1/10）。`}
+function retryBoss(pointsExhausted = false) {
+  if (pointsExhausted) state.chapterScore.v = 100;
+  start();
+  $('status').textContent = pointsExhausted
+    ? 'BOSS 本次扣完分，已重打同一关。'
+    : '已重打本关，继续配对同一组近义词。';
+}
 function autoAdvance(){clearAdvance();if(pausedAt!==null||$('review').open)return;let currentToken=token;advanceTimer=setTimeout(()=>{advanceTimer=null;if(token===currentToken&&finished&&!$('review').open)nextRound()},3000)}
 function renderPause() {
   const paused = pausedAt !== null;
@@ -397,7 +473,8 @@ function setPause(paused) {
   if (!paused && finished) autoAdvance();
 }
 
-function start(){clearAdvance();lastPair=null;lastMatchEvidence=null;pausedAt=null;
+function start(){clearAdvance();lastPair=null;lastMatchEvidence=null;pausedAt=null;difficultyBeforeResult=null;
+ restoreDifficultyPace();
  wordBoard = Math.max(0, Number(state.completedWordBoards) || 0);
  $('guess').disabled=true;$('known').disabled=true;token++;selected=null;locked=false;finished=false;matched=0;mistakes=0;attempts=0;notes=[];roundGuessed=false;completedPerfect=false;stopped=0;started=Date.now();let special=currentSpecial()&&!(state.mode==='v'&&reviewMode);
  const available=pool();
@@ -405,12 +482,13 @@ function start(){clearAdvance();lastPair=null;lastMatchEvidence=null;pausedAt=nu
  const skippedBoss=special&&state.mode==='v'&&pairs.length<2;
  if(skippedBoss){special=false;pairs=pick(available,9,false)}
  activeSpecial=special;
+ $('skip').textContent=activeSpecial&&state.mode==='v'?'重打本关':'换一组';
  if(state.mode==='v')for(const pair of pairs)pair.masteredBefore=isMastered(stat(pair));
- timeBudget=Math.max(30,pairs.length*(state.mode==='g'||special?20:12));cards=shuffle(pairs.flatMap((p,i)=>[{id:i+'a',idx:i,side:'a',label:p.a},{id:i+'b',idx:i,side:'b',label:p.b}]));if(state.mode==='g'){let left=shuffle(cards.filter(c=>c.side==='a')),right=shuffle(cards.filter(c=>c.side==='b'));cards=left.flatMap((c,i)=>[c,right[i]])} $('vTab').classList.toggle('active',state.mode==='v');$('gTab').classList.toggle('active',state.mode==='g');$('domain').classList.toggle('hidden',state.mode==='g');$('domain').value=state.domain;$('difficulty').value=state.difficulty;$('board').className='board'+(state.mode==='g'?' grammar':'');$('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`;let currentRound=state.round[state.mode],chapter=Math.floor((currentRound-1)/10)+1,stage=(currentRound-1)%10+1;$('round').textContent=`第 ${currentRound} 关 · 第 ${chapter} 章 ${stage}/10`+(reviewMode?' · 回练':'');$('type').textContent=state.mode==='g'?(special?'复习关 · 结构辨析':'选择句子与对应填空'):(special?'BOSS 关 · 本章近义词':'英文 ↔ 中文');if(challengeMode())$('type').textContent+=' · 高阶词挑战';if(recoveryMode())$('type').textContent='降难度 · 错词+新词';$('type').className='sub'+(special||challengeMode()?' special':'');$('status').textContent=recoveryMode()?'上一关错配较多，这关优先练错词和薄弱词，补入未练核心词。':state.mode==='g'?'先点句子，再选正确填空。根据句子的语法和上下文判断。':special?'选出意思相近的两张英文词卡。两张词卡都来自本章前面练过的词。':skippedBoss?'本章练过的近义词不足两组，继续普通练习。':reviewMode?'本关回练已接触的词。':`本关有 ${pairs.filter(p=>!stat(p).seen).length} 个未练词。熟词到期后才会复测。`;$('done').classList.add('hidden');$('next').classList.add('hidden');$('reviewList').textContent='完成配对后显示。';$('board').replaceChildren();for(let c of cards){let b=document.createElement('button');b.type='button';b.className='tile'+(state.mode==='g'&&c.side==='b'?' answer':'');b.textContent=c.label;b.dataset.id=c.id;b.addEventListener('click',()=>choose(c,b));c.el=b;$('board').appendChild(b)}if(!pairs.length){finished=true;stopped=Date.now();$('status').textContent=state.mode==='v'&&pool(false).length?'这个范围暂时没有可练的词，可以切换词库。':'本词库暂无可用题，请切换范围或添加词汇。'}renderPause();update();persist()}
+ timeBudget=Math.max(30,pairs.length*(state.mode==='g'||special?20:12));cards=shuffle(pairs.flatMap((p,i)=>[{id:i+'a',idx:i,side:'a',label:p.a},{id:i+'b',idx:i,side:'b',label:p.b}]));if(state.mode==='g'){let left=shuffle(cards.filter(c=>c.side==='a')),right=shuffle(cards.filter(c=>c.side==='b'));cards=left.flatMap((c,i)=>[c,right[i]])} $('vTab').classList.toggle('active',state.mode==='v');$('gTab').classList.toggle('active',state.mode==='g');$('domain').classList.toggle('hidden',state.mode==='g');$('domain').value=state.domain;$('difficulty').value=state.difficulty;$('board').className='board'+(state.mode==='g'?' grammar':'');$('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`;let currentRound=state.round[state.mode],chapter=Math.floor((currentRound-1)/10)+1,stage=(currentRound-1)%10+1;$('round').textContent=`第 ${currentRound} 关 · 第 ${chapter} 章 ${stage}/10`+(reviewMode?' · 回练':'');$('type').textContent=state.mode==='g'?(special?'复习关 · 结构辨析':'选择句子与对应填空'):(special?'BOSS 关 · 本章近义词':'英文 ↔ 中文');if(challengeMode())$('type').textContent+=` · 高阶词挑战 ${difficultyPace().step}/${difficultyLimit()}`;if(recoveryMode())$('type').textContent='巩固 · 减少新题';$('type').className='sub'+(special||challengeMode()?' special':'');$('status').textContent=recoveryMode()?'最近两关练得较吃力，这关少安排新题，优先回练。':state.mode==='g'?'先点句子，再选正确填空。根据句子的语法和上下文判断。':special?'选出意思相近的两张英文词卡。两张词卡都来自本章前面练过的词。':skippedBoss?'本章练过的近义词不足两组，继续普通练习。':reviewMode?'本关回练已接触的词。':difficultyPace().tough===1?'保持当前难度，优先回练刚才容易错的词。':`本关有 ${pairs.filter(p=>!stat(p).seen).length} 个未练词。熟词到期后才会复测。`;$('done').classList.add('hidden');$('next').classList.add('hidden');$('reviewList').textContent='完成配对后显示。';$('board').replaceChildren();for(let c of cards){let b=document.createElement('button');b.type='button';b.className='tile'+(state.mode==='g'&&c.side==='b'?' answer':'');b.textContent=c.label;b.dataset.id=c.id;b.addEventListener('click',()=>choose(c,b));c.el=b;$('board').appendChild(b)}if(!pairs.length){finished=true;stopped=Date.now();$('status').textContent=state.mode==='v'&&pool(false).length?'这个范围暂时没有可练的词，可以切换词库。':'本词库暂无可用题，请切换范围或添加词汇。'}renderPause();update();persist()}
 function update(){ $('score').textContent=`${matched}/${pairs.length} 对 · 错 ${mistakes} · 本章分 ${state.chapterScore[state.mode]}/100 · 时间奖励 ${state.bonusPoints}`;$('bar').style.width=(pairs.length?matched/pairs.length*100:0)+'%';let vals=Object.values(state.stats).filter(s=>s.mode===state.mode);$('seen').textContent=vals.length;let allKeys=vocabularyKeys(),allKnown=0,coreKnown=0,correct=0;for(let [key,s] of Object.entries(state.stats)){if(!allKeys.has(key))continue;if(s.ok>0)correct++;if(isMastered(s)){allKnown++;if(CORE_KEYS.has(key))coreKnown++}}$('learned').textContent=state.mode==='v'?allKnown:vals.filter(isMastered).length;renderExamPlan(allKeys.size,correct,allKnown,coreKnown);$('allMastered').textContent=allKnown+' / '+allKeys.size;$('allRemaining').textContent='待确认 '+(allKeys.size-allKnown);$('coreMastered').textContent=coreKnown+' / '+CORE_KEYS.size;$('coreRemaining').textContent='待确认 '+(CORE_KEYS.size-coreKnown);$('masteryCount').textContent=state.masteryLog.length;if($('masteryPanel').open)renderMasteryLog();renderWordRoundProgress();$('weak').textContent=(state.mode==='v'?[...allKeys].filter(key=>needsVocabularyPractice(stat({key}))).length:vals.filter(s=>s.wrong>0&&s.streak<3).length);tick()}
 function tick(){let sec=Math.floor(((stopped||(pausedAt??Date.now()))-started)/1000);sec=Math.max(0,sec);let remaining=Math.max(0,timeBudget-sec);$('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');if(lastPlanDay&&lastPlanDay!==todayKey())update()}
 function note(p,kind){let div=document.createElement('div');div.className='reviewrow';let b=document.createElement('strong');b.textContent=(kind==='wrong'?'× ':kind==='hint'?'提示 · ':'✓ ')+p.a+'  →  '+p.b;let s=document.createElement('span');s.textContent=[p.topic,p.note,state.mode==='v'&&p.key.startsWith('v:')?wordRecognitionLabel(stat(p)):null].filter(Boolean).join(' · ');div.append(b,s);if(!notes.length)$('reviewList').replaceChildren();notes.push({p,kind});$('reviewList').prepend(div)}
-function choose(c,b){if(pausedAt!==null||locked||finished||c.gone)return;for(let x of cards)x.el.classList.remove('hint');if(!selected){lastPair=null;lastMatchEvidence=null;$('guess').disabled=true;$('known').disabled=true;selected=c;b.classList.add('selected');return}if(selected===c){b.classList.remove('selected');selected=null;return}if(selected.side===c.side&&!(state.mode==='v'&&activeSpecial)){selected.el.classList.remove('selected');selected=c;b.classList.add('selected');return}let a=selected;selected=null;attempts++;a.el.classList.remove('selected');let pa=pairs[a.idx],pb=pairs[c.idx];if(a.idx===c.idx){a.gone=c.gone=true;a.el.classList.add('gone');c.el.classList.add('gone');matched++;lastPair=pa;$('guess').disabled=false;lastMatchEvidence=bump(pa,true,pa.hinted||pa.failed,matched===pairs.length);$('known').disabled=state.mode!=='v'||!pa.key.startsWith('v:')||pa.hinted||pa.failed||isMastered(stat(pa));note(pa,'ok');$('status').textContent=(state.mode==='g'?pa.a.replace('___',pa.b):pa.a+' → '+pa.b)+(pa.note?' · '+pa.note:'');if(matched===pairs.length)complete()}else{mistakes++;state.perfectStreak[state.mode]=0;pa.failed=pb.failed=true;bump(pa,false);bump(pb,false);state.chapterScore[state.mode]=Math.max(0,state.chapterScore[state.mode]-10);if(state.chapterScore[state.mode]===0){restartChapter();return}persist();/* Keep the solution hidden until a correct match or explicit hint. */a.el.classList.add('wrong');b.classList.add('wrong');$('status').textContent=`不匹配，扣 10 分；本章剩 ${state.chapterScore[state.mode]} 分。错过的知识点会回到后续关卡。`;locked=true;let t=token;setTimeout(()=>{if(t!==token)return;a.el.classList.remove('wrong');b.classList.remove('wrong');locked=false},420)}update()}
+function choose(c,b){if(pausedAt!==null||locked||finished||c.gone)return;for(let x of cards)x.el.classList.remove('hint');if(!selected){lastPair=null;lastMatchEvidence=null;$('guess').disabled=true;$('known').disabled=true;selected=c;b.classList.add('selected');return}if(selected===c){b.classList.remove('selected');selected=null;return}if(selected.side===c.side&&!(state.mode==='v'&&activeSpecial)){selected.el.classList.remove('selected');selected=c;b.classList.add('selected');return}let a=selected;selected=null;attempts++;a.el.classList.remove('selected');let pa=pairs[a.idx],pb=pairs[c.idx];if(a.idx===c.idx){a.gone=c.gone=true;a.el.classList.add('gone');c.el.classList.add('gone');matched++;lastPair=pa;$('guess').disabled=false;lastMatchEvidence=bump(pa,true,pa.hinted||pa.failed,matched===pairs.length);$('known').disabled=state.mode!=='v'||!pa.key.startsWith('v:')||pa.hinted||pa.failed||isMastered(stat(pa));note(pa,'ok');$('status').textContent=(state.mode==='g'?pa.a.replace('___',pa.b):pa.a+' → '+pa.b)+(pa.note?' · '+pa.note:'');if(matched===pairs.length)complete()}else{mistakes++;state.perfectStreak[state.mode]=0;pa.failed=pb.failed=true;bump(pa,false);bump(pb,false);state.chapterScore[state.mode]=Math.max(0,state.chapterScore[state.mode]-10);if(state.chapterScore[state.mode]===0){if(activeSpecial&&state.mode==='v')retryBoss(true);else restartChapter();return}persist();/* Keep the solution hidden until a correct match or explicit hint. */a.el.classList.add('wrong');b.classList.add('wrong');$('status').textContent=`不匹配，扣 10 分；本章剩 ${state.chapterScore[state.mode]} 分。错过的知识点会回到后续关卡。`;locked=true;let t=token;setTimeout(()=>{if(t!==token)return;a.el.classList.remove('wrong');b.classList.remove('wrong');locked=false},420)}update()}
 function renderWordRoundProgress() {
   if (state.mode !== 'v' || activeSpecial || !finished || !pairs.length) return;
   let mastered = 0;
@@ -426,7 +504,7 @@ function renderWordRoundProgress() {
   $('wordRoundProgress').textContent = `本关新增熟练 ${mastered} 个 · ${awaiting} 个待复测`;
 }
 
-function complete(){state.history=state.history||{v:[],g:[]};state.history[state.mode].push({round:state.round[state.mode],domain:state.mode==='v'?state.domain:null,errors:mistakes,missedKeys:pairs.filter(p=>p.failed||p.hinted).map(p=>p.key),pairKeys:pairs.map(p=>p.key),correctKeys:pairs.filter(p=>!p.failed&&!p.hinted).map(p=>p.key),words:state.mode==='v'&&!activeSpecial?pairs.map(p=>norm(p.a)):[]});state.history[state.mode]=state.history[state.mode].slice(-20);if(state.mode==='v')state.completedWordBoards=wordBoard+1;finished=true;stopped=Date.now();let sec=Math.floor((stopped-started)/1000),remaining=Math.max(0,timeBudget-sec),earned=0,round=state.round[state.mode];if(round>(state.bonusAwarded[state.mode]||0)){earned=remaining;state.bonusPoints+=earned;state.chapterEarned[state.mode]+=earned;state.bonusAwarded[state.mode]=round}completedPerfect=mistakes===0&&!roundGuessed&&!notes.some(n=>n.kind==='hint');state.perfectStreak[state.mode]=completedPerfect?state.perfectStreak[state.mode]+1:0;let div=$('done');div.replaceChildren();let b=document.createElement('b');b.textContent='本关完成';let p=document.createElement('div');p.textContent=`${pairs.length} 组 · 用时 ${sec} 秒 · 剩余 ${remaining} 秒奖励 +${earned} 分 · ${attempts?Math.round(pairs.length/attempts*100):100}% 配对正确率`;div.append(b,p);
+function complete(){state.history=state.history||{v:[],g:[]};state.history[state.mode].push({round:state.round[state.mode],domain:state.mode==='v'?state.domain:null,errors:mistakes,missedKeys:pairs.filter(p=>p.failed||p.hinted).map(p=>p.key),pairKeys:pairs.map(p=>p.key),correctKeys:pairs.filter(p=>!p.failed&&!p.hinted).map(p=>p.key),words:state.mode==='v'&&!activeSpecial?pairs.map(p=>norm(p.a)):[]});state.history[state.mode]=state.history[state.mode].slice(-20);if(state.mode==='v')state.completedWordBoards=wordBoard+1;finished=true;stopped=Date.now();let sec=Math.floor((stopped-started)/1000),remaining=Math.max(0,timeBudget-sec),earned=0,round=state.round[state.mode];if(round>(state.bonusAwarded[state.mode]||0)){earned=remaining;state.bonusPoints+=earned;state.chapterEarned[state.mode]+=earned;state.bonusAwarded[state.mode]=round}completedPerfect=mistakes===0&&!roundGuessed&&!notes.some(n=>n.kind==='hint');state.perfectStreak[state.mode]=completedPerfect?state.perfectStreak[state.mode]+1:0;recordDifficultyResult();let div=$('done');div.replaceChildren();let b=document.createElement('b');b.textContent='本关完成';let p=document.createElement('div');p.textContent=`${pairs.length} 组 · 用时 ${sec} 秒 · 剩余 ${remaining} 秒奖励 +${earned} 分 · ${attempts?Math.round(pairs.length/attempts*100):100}% 配对正确率`;div.append(b,p);
  if(state.mode==='v'&&!activeSpecial){
    const progress=document.createElement('div');
    progress.id='wordRoundProgress';
@@ -483,10 +561,14 @@ $('guess').onclick = () => {
   update();
   window.englishMatchProgress?.queue();
   $('status').textContent = '已标记为猜中，后续会再安排回练。';
-  if (finished) autoAdvance();
+  if (finished) {
+    recordDifficultyResult();
+    persist();
+    autoAdvance();
+  }
 };
 
-$('pauseToggle').onclick=()=>setPause(pausedAt===null);$('pauseResume').onclick=()=>setPause(false);$('next').onclick=nextRound;$('review').addEventListener('toggle',()=>{if($('review').open)clearAdvance();else if(finished&&pairs.length)autoAdvance()});$('hint').onclick=()=>{if(pausedAt!==null||finished||locked)return;lastPair=null;$('guess').disabled=true;$('known').disabled=true;state.perfectStreak[state.mode]=0;let c=selected||cards.find(c=>!c.gone);if(!c)return;let p=pairs[c.idx];p.hinted=true;p.failed=true;bump(p,false,false,false,'hint');note(p,'hint');cards.filter(x=>x.idx===c.idx).forEach(x=>x.el.classList.add('hint'));$('status').textContent='提示：'+p.a+' → '+p.b+(p.note?' · '+p.note:'');update()};$('skip').onclick=()=>{state.perfectStreak[state.mode]=0;reviewMode=false;start()};$('vTab').onclick=()=>{if(state.mode!=='v'){state.mode='v';reviewMode=false;start()}};$('gTab').onclick=()=>{if(state.mode!=='g'){state.mode='g';reviewMode=false;start()}};$('domain').onchange=e=>{state.domain=e.target.value;reviewMode=false;start()};$('difficulty').onchange=e=>{state.difficulty=e.target.value;reviewMode=false;start()};$('weakStart').onclick=()=>{if(!(state.mode==='v'?vocabPool().some(p=>needsVocabularyPractice(stat(p))):Object.values(state.stats).some(s=>s.mode==='g'&&s.wrong>0&&s.streak<3))){$('status').textContent='当前没有待回练知识点。';return}reviewMode=true;start();$('board').scrollIntoView({behavior:'smooth',block:'center'})};$('add').onclick=()=>{let n=0;let known=new Set([...VOCAB,...state.custom].map(p=>norm(p.word)));for(let line of $('import').value.split(/\r?\n/)){let [word,zh,en]=line.split(/[|\t]/).map(x=>x.trim());if(!word||!zh||known.has(norm(word)))continue;state.custom.push({key:'v:'+norm(word),word,zh,en:en||'',domain:'custom',level:1});known.add(norm(word));n++}refreshVocabularyKeys();persist();$('importMsg').textContent=`新增 ${n} 个词汇（重复项自动略过）。`;if(n){$('import').value='';if(state.mode==='v'&&(state.domain==='all'||state.domain==='custom'))start();else $('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`}};$('export').onclick=()=>{let data=JSON.stringify(state,null,2);if(window.RecallNative&&window.RecallNative.saveBackup){window.RecallNative.saveBackup(data);return}let url=URL.createObjectURL(new Blob([data],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='english-match-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||typeof x.stats!=='object'||!x.stats||!Number.isInteger(x.round?.v)||!Number.isInteger(x.round?.g)||x.round.v<1||x.round.g<1||!Array.isArray(x.custom))throw Error('invalid');if(!confirm('导入记录将替换当前学习进度，继续？'))return;state={...state,...x,completedWordBoards:Number(x.completedWordBoards)||0,custom:x.custom.filter(q=>q&&typeof q.word==='string'&&typeof q.zh==='string'&&!VOCAB.some(v=>norm(v.word)===norm(q.word))),masteryLog:Array.isArray(x.masteryLog)?x.masteryLog:[],examPlan:x.examPlan&&typeof x.examPlan==='object'?x.examPlan:null};refreshVocabularyKeys();normalizeMasteryLog();masteryLimit=80;reviewMode=false;persist();start();$('importMsg').textContent='学习记录已导入。'}catch(err){$('importMsg').textContent='无法导入：请选择游戏导出的 JSON 学习记录。'}finally{e.target.value=''}};$('reset').onclick=()=>{if(confirm('确定清空学习进度？自定义词库保留。')){state.stats={};state.masteryLog=[];state.completedWordBoards=0;if(state.examPlan)state.examPlan={...state.examPlan,startDate:todayKey(),startCoreKnown:0};state.round={v:1,g:1};state.history={v:[],g:[]};state.bonusPoints=0;state.bonusAwarded={v:0,g:0};state.chapterScore={v:100,g:100};state.chapterEarned={v:0,g:0};state.perfectStreak={v:0,g:0};state.recoveryRound={v:0,g:0};reviewMode=false;start()}};$('examDate').onchange=e=>{let date=e.target.value,today=todayKey();if(!date){state.examPlan=null;persist();update();return}if(!Number.isFinite(dateDay(date))||dateDay(date)<dateDay(today)){$('paceStatus').textContent='请选择今天或将来的考试日期。';e.target.value=state.examPlan?.date||'';return}state.examPlan={date,startDate:today,startCoreKnown:[...CORE_KEYS].filter(key=>isMastered(stat({key}))).length};persist();update()};$('masteryPanel').addEventListener('toggle',()=>{if($('masteryPanel').open)renderMasteryLog()});$('masterySearch').oninput=()=>{masteryLimit=80;renderMasteryLog()};$('masteryMore').onclick=()=>{masteryLimit+=80;renderMasteryLog()};setInterval(()=>{if(!finished)tick()},1000);start();
+$('pauseToggle').onclick=()=>setPause(pausedAt===null);$('pauseResume').onclick=()=>setPause(false);$('next').onclick=nextRound;$('review').addEventListener('toggle',()=>{if($('review').open)clearAdvance();else if(finished&&pairs.length)autoAdvance()});$('hint').onclick=()=>{if(pausedAt!==null||finished||locked)return;lastPair=null;$('guess').disabled=true;$('known').disabled=true;state.perfectStreak[state.mode]=0;let c=selected||cards.find(c=>!c.gone);if(!c)return;let p=pairs[c.idx];p.hinted=true;p.failed=true;bump(p,false,false,false,'hint');note(p,'hint');cards.filter(x=>x.idx===c.idx).forEach(x=>x.el.classList.add('hint'));$('status').textContent='提示：'+p.a+' → '+p.b+(p.note?' · '+p.note:'');update()};$('skip').onclick=()=>{if(activeSpecial&&state.mode==='v'){retryBoss();return}state.perfectStreak[state.mode]=0;reviewMode=false;start()};$('vTab').onclick=()=>{if(state.mode!=='v'){state.mode='v';reviewMode=false;start()}};$('gTab').onclick=()=>{if(state.mode!=='g'){state.mode='g';reviewMode=false;start()}};$('domain').onchange=e=>{state.domain=e.target.value;reviewMode=false;start()};$('difficulty').onchange=e=>{state.difficulty=e.target.value;reviewMode=false;start()};$('weakStart').onclick=()=>{if(!(state.mode==='v'?vocabPool().some(p=>needsVocabularyPractice(stat(p))):Object.values(state.stats).some(s=>s.mode==='g'&&s.wrong>0&&s.streak<3))){$('status').textContent='当前没有待回练知识点。';return}reviewMode=true;start();$('board').scrollIntoView({behavior:'smooth',block:'center'})};$('add').onclick=()=>{let n=0;let known=new Set([...VOCAB,...state.custom].map(p=>norm(p.word)));for(let line of $('import').value.split(/\r?\n/)){let [word,zh,en]=line.split(/[|\t]/).map(x=>x.trim());if(!word||!zh||known.has(norm(word)))continue;state.custom.push({key:'v:'+norm(word),word,zh,en:en||'',domain:'custom',level:1});known.add(norm(word));n++}refreshVocabularyKeys();persist();$('importMsg').textContent=`新增 ${n} 个词汇（重复项自动略过）。`;if(n){$('import').value='';if(state.mode==='v'&&(state.domain==='all'||state.domain==='custom'))start();else $('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`}};$('export').onclick=()=>{let data=JSON.stringify(state,null,2);if(window.RecallNative&&window.RecallNative.saveBackup){window.RecallNative.saveBackup(data);return}let url=URL.createObjectURL(new Blob([data],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='english-match-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('restore').onclick=()=>$('restoreFile').click();$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!x||typeof x.stats!=='object'||!x.stats||!Number.isInteger(x.round?.v)||!Number.isInteger(x.round?.g)||x.round.v<1||x.round.g<1||!Array.isArray(x.custom))throw Error('invalid');if(!confirm('导入记录将替换当前学习进度，继续？'))return;state={...state,...x,difficultyPaces:x.difficultyPaces||null,bossBoard:x.bossBoard||null,completedWordBoards:Number(x.completedWordBoards)||0,custom:x.custom.filter(q=>q&&typeof q.word==='string'&&typeof q.zh==='string'&&!VOCAB.some(v=>norm(v.word)===norm(q.word))),masteryLog:Array.isArray(x.masteryLog)?x.masteryLog:[],examPlan:x.examPlan&&typeof x.examPlan==='object'?x.examPlan:null};refreshVocabularyKeys();normalizeMasteryLog();masteryLimit=80;reviewMode=false;persist();start();$('importMsg').textContent='学习记录已导入。'}catch(err){$('importMsg').textContent='无法导入：请选择游戏导出的 JSON 学习记录。'}finally{e.target.value=''}};$('reset').onclick=()=>{if(confirm('确定清空学习进度？自定义词库保留。')){state.stats={};state.masteryLog=[];state.difficultyPaces={};delete state.bossBoard;state.completedWordBoards=0;if(state.examPlan)state.examPlan={...state.examPlan,startDate:todayKey(),startCoreKnown:0};state.round={v:1,g:1};state.history={v:[],g:[]};state.bonusPoints=0;state.bonusAwarded={v:0,g:0};state.chapterScore={v:100,g:100};state.chapterEarned={v:0,g:0};state.perfectStreak={v:0,g:0};state.recoveryRound={v:0,g:0};reviewMode=false;start()}};$('examDate').onchange=e=>{let date=e.target.value,today=todayKey();if(!date){state.examPlan=null;persist();update();return}if(!Number.isFinite(dateDay(date))||dateDay(date)<dateDay(today)){$('paceStatus').textContent='请选择今天或将来的考试日期。';e.target.value=state.examPlan?.date||'';return}state.examPlan={date,startDate:today,startCoreKnown:[...CORE_KEYS].filter(key=>isMastered(stat({key}))).length};persist();update()};$('masteryPanel').addEventListener('toggle',()=>{if($('masteryPanel').open)renderMasteryLog()});$('masterySearch').oninput=()=>{masteryLimit=80;renderMasteryLog()};$('masteryMore').onclick=()=>{masteryLimit+=80;renderMasteryLog()};setInterval(()=>{if(!finished)tick()},1000);start();
 </script><script>
 'use strict';
 
