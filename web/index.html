@@ -147,9 +147,9 @@ function pool() {
   return vocabPool().map(p => ({...p, a: p.word, b: p.zh, note: p.en || ''}));
 }
 
-function pickChapterBoss(list, count) {
+function chapterWordKeys() {
   const round = state.round.v;
-  const first = round - 9;
+  const first = Math.floor((round - 1) / 10) * 10 + 1;
   const chapterKeys = new Set();
   const included = new Set();
   for (const entry of (state.history?.v || []).slice().reverse()) {
@@ -159,13 +159,46 @@ function pickChapterBoss(list, count) {
     const keys = entry.pairKeys || (entry.words || []).map(word => 'v:' + norm(word));
     for (const key of keys) if (key.startsWith('v:')) chapterKeys.add(key);
   }
-  const chapter = list.filter(p => chapterKeys.has(p.key)).map(p => p.en?.trim()
-    ? {...p, b: p.en, note: p.zh}
-    : p);
-  return pickWords(chapter, count, true);
+  return chapterKeys;
 }
 
-function pickWords(list, count, special) {
+const SYNONYM_LINKS = new Set(SYN.flatMap(pair => {
+  const a = norm(pair.word), b = norm(pair.syn);
+  return [a + '|' + b, b + '|' + a];
+}));
+
+function chapterSynonyms(list, chapter, count, canIntroduce = () => false) {
+  const byKey = new Map(list.map(p => [p.key, p]));
+  const candidates = [];
+  for (const entry of SYN) {
+    const a = norm(entry.word), b = norm(entry.syn);
+    const first = byKey.get('v:' + a), second = byKey.get('v:' + b);
+    if (!first || !second || a === b) continue;
+    const missing = [first, second].filter(p => !chapter.has(p.key));
+    if (!missing.every(canIntroduce) || (missing.length === 2 && norm(first.b) === norm(second.b))) continue;
+    candidates.push({
+      ...entry, key: 'syn:' + entry.word + '|' + entry.syn, a, b,
+      wordKeys: [first.key, second.key], missing
+    });
+  }
+  candidates.sort((a, b) => a.missing.length - b.missing.length ||
+    stat(a).ok - stat(b).ok ||
+    b.wordKeys.filter(key => CORE_KEYS.has(key)).length - a.wordKeys.filter(key => CORE_KEYS.has(key)).length ||
+    b.level - a.level || stat(a).last - stat(b).last);
+  const selected = [];
+  const used = new Set();
+  for (const pair of candidates) {
+    if ([pair.a, pair.b].some(word => used.has(word) ||
+      [...used].some(other => SYNONYM_LINKS.has(word + '|' + other)))) continue;
+    selected.push(pair);
+    used.add(pair.a);
+    used.add(pair.b);
+    if (selected.length === count) break;
+  }
+  return selected;
+}
+
+function pickWords(list, count) {
   const history = state.history?.v || [];
   const recent = history.at(-1);
   const recovering = recoveryMode() && !reviewMode;
@@ -178,7 +211,7 @@ function pickWords(list, count, special) {
   const keys = new Set();
   const labels = new Set();
   const available = shuffle(list).filter(p => !recovering || !lastCorrect.has(p.key)).map(p => ({p, s: stat(p)}));
-  const challenge = challengeMode() && !special;
+  const challenge = challengeMode();
   const level = state.difficulty === 'easy' || recovering ? 1 : challenge || state.difficulty === 'hard' || state.round.v > 60 ? 2 : 1;
   const unseen = ({s}) => !s.seen && !isMastered(s);
   const practice = ({s}) => needsVocabularyPractice(s);
@@ -187,43 +220,58 @@ function pickWords(list, count, special) {
   const reviewOrder = (a, b) =>
     Number(Boolean(b.s.recognition?.pending || b.s.wrong > 0 && !b.s.recognition)) -
     Number(Boolean(a.s.recognition?.pending || a.s.wrong > 0 && !a.s.recognition)) ||
-    coreFirst(a, b) || (special ? b.p.level - a.p.level : 0) || a.s.last - b.s.last;
+    coreFirst(a, b) || a.s.last - b.s.last;
+  function canAdd(p) {
+    const a = norm(p.a), b = norm(p.b);
+    return a && b && a !== b && !keys.has(p.key) && !labels.has(a) && !labels.has(b);
+  }
+  function add(p) {
+    chosen.push({...p});
+    keys.add(p.key);
+    labels.add(norm(p.a));
+    labels.add(norm(p.b));
+  }
   function take(amount, filter, sort = coreFirst) {
     if (amount <= 0 || chosen.length >= count) return;
     for (const {p} of available.filter(filter).sort(sort)) {
-      const a = norm(p.a), b = norm(p.b);
-      if (!a || !b || a === b || keys.has(p.key) || labels.has(a) || labels.has(b)) continue;
-      chosen.push({...p});
-      keys.add(p.key);
-      labels.add(a);
-      labels.add(b);
+      if (!canAdd(p)) continue;
+      add(p);
       if (--amount === 0 || chosen.length >= count) break;
     }
   }
 
   const activeNew = item => unseen(item) && CORE_KEYS.has(item.p.key) && item.p.level <= level;
   const normalNew = item => unseen(item) && item.p.level <= level;
-  if (!reviewMode && !special) {
+  if (!reviewMode) {
     const pending = available.filter(item => practice(item) && due(item) && item.s.recognition?.pending).length;
     const quota = recovering || state.difficulty === 'easy' || pending >= 5 ? 2 : challenge || state.difficulty === 'hard' ? 4 : 3;
-    const left = () => Math.min(count, quota) - chosen.length;
+    const left = () => Math.min(count, quota) - chosen.filter(p => !stat(p).seen).length;
     const advancedNew = item => unseen(item) && item.p.domain === 'exam' &&
       CHALLENGE_WORDS.has(norm(item.p.word)) && item.p.level >= 2;
     if (challenge) take(Math.min(3, left()), advancedNew);
     if (recovering && state.round.v > 20 && state.difficulty !== 'easy') {
       take(state.difficulty === 'hard' ? 2 : 1, advancedNew);
     }
+    if (!recovering && state.round.v % 10 !== 0 && count > 2) {
+      const plan = chapterSynonyms(list, chapterWordKeys(), count, p =>
+        p.level <= level && (!isMastered(stat(p)) || vocabularyReviewDue(stat(p), now)));
+      const planned = plan.find(({missing}) => missing.length &&
+        missing.filter(p => !keys.has(p.key)).length <= Math.min(2, count - chosen.length - 2) &&
+        missing.every(p => keys.has(p.key) || canAdd(p)) &&
+        new Set(missing.flatMap(p => [norm(p.a), norm(p.b)])).size === missing.length * 2);
+      if (planned) for (const word of planned.missing) if (!keys.has(word.key)) add(word);
+    }
     take(left(), activeNew);
     take(left(), normalNew);
   }
   take(2, item => practice(item) && lastMissed.has(item.p.key), reviewOrder);
   const otherPractice = item => practice(item) && (!recovering || !lastMissed.has(item.p.key));
-  take(special ? count : 3, item => otherPractice(item) && readyToVerify(item.s, day), reviewOrder);
+  take(3, item => otherPractice(item) && readyToVerify(item.s, day), reviewOrder);
   take(count, item => otherPractice(item) && due(item), reviewOrder);
   take(recovering ? 0 : 1, item => !practice(item) && isMastered(item.s) && due(item) && !cooling.has(item.p.key),
     (a, b) => a.s.last - b.s.last || coreFirst(a, b));
   take(count, item => otherPractice(item) && !cooling.has(item.p.key), reviewOrder);
-  if (!reviewMode && !special) {
+  if (!reviewMode) {
     // Fill a cold start with unseen words only when the review pool cannot fill the board.
     take(count, activeNew);
     take(count, normalNew);
@@ -234,7 +282,7 @@ function pickWords(list, count, special) {
 }
 
 function pick(list,count,special){
- if(state.mode==='v')return special ? pickChapterBoss(list,count) : pickWords(list,count,false);
+ if(state.mode==='v')return special ? chapterSynonyms(list,chapterWordKeys(),count) : pickWords(list,count);
  let chosen=[],labels=new Set(),keys=new Set(),slots=new Set(),round=state.round[state.mode];
  const weak=p=>stat(p).wrong>0&&!isMastered(stat(p));
  const familiar=p=>isMastered(stat(p));
@@ -296,13 +344,13 @@ function start(){clearAdvance();lastPair=null;lastMatchEvidence=null;
  if(skippedBoss){special=false;pairs=pick(available,9,false)}
  activeSpecial=special;
  if(state.mode==='v')for(const pair of pairs)pair.masteredBefore=isMastered(stat(pair));
- timeBudget=Math.max(30,pairs.length*(state.mode==='g'||special?20:12));cards=shuffle(pairs.flatMap((p,i)=>[{id:i+'a',idx:i,side:'a',label:p.a},{id:i+'b',idx:i,side:'b',label:p.b}]));if(state.mode==='g'){let left=shuffle(cards.filter(c=>c.side==='a')),right=shuffle(cards.filter(c=>c.side==='b'));cards=left.flatMap((c,i)=>[c,right[i]])} $('vTab').classList.toggle('active',state.mode==='v');$('gTab').classList.toggle('active',state.mode==='g');$('domain').classList.toggle('hidden',state.mode==='g');$('domain').value=state.domain;$('difficulty').value=state.difficulty;$('board').className='board'+(state.mode==='g'?' grammar':'');$('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`;let currentRound=state.round[state.mode],chapter=Math.floor((currentRound-1)/10)+1,stage=(currentRound-1)%10+1;$('round').textContent=`第 ${currentRound} 关 · 第 ${chapter} 章 ${stage}/10`+(reviewMode?' · 回练':'');$('type').textContent=state.mode==='g'?(special?'复习关 · 结构辨析':'选择句子与对应填空'):(special?'BOSS 关 · 本章词汇复测':'英文 ↔ 中文');if(challengeMode())$('type').textContent+=' · 高阶词挑战';if(recoveryMode())$('type').textContent='降难度 · 错词+新词';$('type').className='sub'+(special||challengeMode()?' special':'');$('status').textContent=recoveryMode()?'上一关错配较多，这关优先练错词和薄弱词，补入未练核心词。':state.mode==='g'?'先点句子，再选正确填空。根据句子的语法和上下文判断。':special?'只复测本章前 9 关练过的词，有英文释义的词用英文出题。':skippedBoss?'本章可复测的词不足两组，继续普通练习。':reviewMode?'本关回练已接触的词。':`本关有 ${pairs.filter(p=>!stat(p).seen).length} 个未练词。熟词到期后才会复测。`;$('done').classList.add('hidden');$('next').classList.add('hidden');$('reviewList').textContent='完成配对后显示。';$('board').replaceChildren();for(let c of cards){let b=document.createElement('button');b.type='button';b.className='tile'+(state.mode==='g'&&c.side==='b'?' answer':'');b.textContent=c.label;b.dataset.id=c.id;b.addEventListener('click',()=>choose(c,b));c.el=b;$('board').appendChild(b)}if(!pairs.length){finished=true;stopped=Date.now();$('status').textContent=state.mode==='v'&&pool(false).length?'这个范围暂时没有可练的词，可以切换词库。':'本词库暂无可用题，请切换范围或添加词汇。'}update();persist()}
+ timeBudget=Math.max(30,pairs.length*(state.mode==='g'||special?20:12));cards=shuffle(pairs.flatMap((p,i)=>[{id:i+'a',idx:i,side:'a',label:p.a},{id:i+'b',idx:i,side:'b',label:p.b}]));if(state.mode==='g'){let left=shuffle(cards.filter(c=>c.side==='a')),right=shuffle(cards.filter(c=>c.side==='b'));cards=left.flatMap((c,i)=>[c,right[i]])} $('vTab').classList.toggle('active',state.mode==='v');$('gTab').classList.toggle('active',state.mode==='g');$('domain').classList.toggle('hidden',state.mode==='g');$('domain').value=state.domain;$('difficulty').value=state.difficulty;$('board').className='board'+(state.mode==='g'?' grammar':'');$('bank').textContent=`${vocabularyKeys().size} 词 / ${GRAMMAR.length} 语法`;let currentRound=state.round[state.mode],chapter=Math.floor((currentRound-1)/10)+1,stage=(currentRound-1)%10+1;$('round').textContent=`第 ${currentRound} 关 · 第 ${chapter} 章 ${stage}/10`+(reviewMode?' · 回练':'');$('type').textContent=state.mode==='g'?(special?'复习关 · 结构辨析':'选择句子与对应填空'):(special?'BOSS 关 · 本章近义词':'英文 ↔ 中文');if(challengeMode())$('type').textContent+=' · 高阶词挑战';if(recoveryMode())$('type').textContent='降难度 · 错词+新词';$('type').className='sub'+(special||challengeMode()?' special':'');$('status').textContent=recoveryMode()?'上一关错配较多，这关优先练错词和薄弱词，补入未练核心词。':state.mode==='g'?'先点句子，再选正确填空。根据句子的语法和上下文判断。':special?'选出意思相近的两张英文词卡。两张词卡都来自本章前面练过的词。':skippedBoss?'本章练过的近义词不足两组，继续普通练习。':reviewMode?'本关回练已接触的词。':`本关有 ${pairs.filter(p=>!stat(p).seen).length} 个未练词。熟词到期后才会复测。`;$('done').classList.add('hidden');$('next').classList.add('hidden');$('reviewList').textContent='完成配对后显示。';$('board').replaceChildren();for(let c of cards){let b=document.createElement('button');b.type='button';b.className='tile'+(state.mode==='g'&&c.side==='b'?' answer':'');b.textContent=c.label;b.dataset.id=c.id;b.addEventListener('click',()=>choose(c,b));c.el=b;$('board').appendChild(b)}if(!pairs.length){finished=true;stopped=Date.now();$('status').textContent=state.mode==='v'&&pool(false).length?'这个范围暂时没有可练的词，可以切换词库。':'本词库暂无可用题，请切换范围或添加词汇。'}update();persist()}
 function update(){ $('score').textContent=`${matched}/${pairs.length} 对 · 错 ${mistakes} · 本章分 ${state.chapterScore[state.mode]}/100 · 时间奖励 ${state.bonusPoints}`;$('bar').style.width=(pairs.length?matched/pairs.length*100:0)+'%';let vals=Object.values(state.stats).filter(s=>s.mode===state.mode);$('seen').textContent=vals.length;let allKeys=vocabularyKeys(),allKnown=0,coreKnown=0,correct=0;for(let [key,s] of Object.entries(state.stats)){if(!allKeys.has(key))continue;if(s.ok>0)correct++;if(isMastered(s)){allKnown++;if(CORE_KEYS.has(key))coreKnown++}}$('learned').textContent=state.mode==='v'?allKnown:vals.filter(isMastered).length;renderExamPlan(allKeys.size,correct,allKnown,coreKnown);$('allMastered').textContent=allKnown+' / '+allKeys.size;$('allRemaining').textContent='待确认 '+(allKeys.size-allKnown);$('coreMastered').textContent=coreKnown+' / '+CORE_KEYS.size;$('coreRemaining').textContent='待确认 '+(CORE_KEYS.size-coreKnown);$('masteryCount').textContent=state.masteryLog.length;if($('masteryPanel').open)renderMasteryLog();renderWordRoundProgress();$('weak').textContent=(state.mode==='v'?[...allKeys].filter(key=>needsVocabularyPractice(stat({key}))).length:vals.filter(s=>s.wrong>0&&s.streak<3).length);tick()}
 function tick(){let sec=Math.floor(((stopped||Date.now())-started)/1000);sec=Math.max(0,sec);let remaining=Math.max(0,timeBudget-sec);$('timer').textContent=String(Math.floor(remaining/60)).padStart(2,'0')+':'+String(remaining%60).padStart(2,'0');if(lastPlanDay&&lastPlanDay!==todayKey())update()}
 function note(p,kind){let div=document.createElement('div');div.className='reviewrow';let b=document.createElement('strong');b.textContent=(kind==='wrong'?'× ':kind==='hint'?'提示 · ':'✓ ')+p.a+'  →  '+p.b;let s=document.createElement('span');s.textContent=[p.topic,p.note,state.mode==='v'&&p.key.startsWith('v:')?wordRecognitionLabel(stat(p)):null].filter(Boolean).join(' · ');div.append(b,s);if(!notes.length)$('reviewList').replaceChildren();notes.push({p,kind});$('reviewList').prepend(div)}
-function choose(c,b){if(locked||finished||c.gone)return;for(let x of cards)x.el.classList.remove('hint');if(!selected){lastPair=null;lastMatchEvidence=null;$('guess').disabled=true;$('known').disabled=true;selected=c;b.classList.add('selected');return}if(selected===c){b.classList.remove('selected');selected=null;return}if(selected.side===c.side){selected.el.classList.remove('selected');selected=c;b.classList.add('selected');return}let a=selected;selected=null;attempts++;a.el.classList.remove('selected');let pa=pairs[a.idx],pb=pairs[c.idx];if(a.idx===c.idx){a.gone=c.gone=true;a.el.classList.add('gone');c.el.classList.add('gone');matched++;lastPair=pa;$('guess').disabled=false;lastMatchEvidence=bump(pa,true,pa.hinted||pa.failed,matched===pairs.length);$('known').disabled=state.mode!=='v'||!pa.key.startsWith('v:')||pa.hinted||pa.failed||isMastered(stat(pa));note(pa,'ok');$('status').textContent=(state.mode==='g'?pa.a.replace('___',pa.b):pa.a+' → '+pa.b)+(pa.note?' · '+pa.note:'');if(matched===pairs.length)complete()}else{mistakes++;state.perfectStreak[state.mode]=0;pa.failed=pb.failed=true;bump(pa,false);bump(pb,false);state.chapterScore[state.mode]=Math.max(0,state.chapterScore[state.mode]-10);if(state.chapterScore[state.mode]===0){restartChapter();return}persist();/* Keep the solution hidden until a correct match or explicit hint. */a.el.classList.add('wrong');b.classList.add('wrong');$('status').textContent=`不匹配，扣 10 分；本章剩 ${state.chapterScore[state.mode]} 分。错过的知识点会回到后续关卡。`;locked=true;let t=token;setTimeout(()=>{if(t!==token)return;a.el.classList.remove('wrong');b.classList.remove('wrong');locked=false},420)}update()}
+function choose(c,b){if(locked||finished||c.gone)return;for(let x of cards)x.el.classList.remove('hint');if(!selected){lastPair=null;lastMatchEvidence=null;$('guess').disabled=true;$('known').disabled=true;selected=c;b.classList.add('selected');return}if(selected===c){b.classList.remove('selected');selected=null;return}if(selected.side===c.side&&!(state.mode==='v'&&activeSpecial)){selected.el.classList.remove('selected');selected=c;b.classList.add('selected');return}let a=selected;selected=null;attempts++;a.el.classList.remove('selected');let pa=pairs[a.idx],pb=pairs[c.idx];if(a.idx===c.idx){a.gone=c.gone=true;a.el.classList.add('gone');c.el.classList.add('gone');matched++;lastPair=pa;$('guess').disabled=false;lastMatchEvidence=bump(pa,true,pa.hinted||pa.failed,matched===pairs.length);$('known').disabled=state.mode!=='v'||!pa.key.startsWith('v:')||pa.hinted||pa.failed||isMastered(stat(pa));note(pa,'ok');$('status').textContent=(state.mode==='g'?pa.a.replace('___',pa.b):pa.a+' → '+pa.b)+(pa.note?' · '+pa.note:'');if(matched===pairs.length)complete()}else{mistakes++;state.perfectStreak[state.mode]=0;pa.failed=pb.failed=true;bump(pa,false);bump(pb,false);state.chapterScore[state.mode]=Math.max(0,state.chapterScore[state.mode]-10);if(state.chapterScore[state.mode]===0){restartChapter();return}persist();/* Keep the solution hidden until a correct match or explicit hint. */a.el.classList.add('wrong');b.classList.add('wrong');$('status').textContent=`不匹配，扣 10 分；本章剩 ${state.chapterScore[state.mode]} 分。错过的知识点会回到后续关卡。`;locked=true;let t=token;setTimeout(()=>{if(t!==token)return;a.el.classList.remove('wrong');b.classList.remove('wrong');locked=false},420)}update()}
 function renderWordRoundProgress() {
-  if (state.mode !== 'v' || !finished || !pairs.length) return;
+  if (state.mode !== 'v' || activeSpecial || !finished || !pairs.length) return;
   let mastered = 0;
   let awaiting = 0;
   for (const pair of pairs) {
@@ -317,7 +365,7 @@ function renderWordRoundProgress() {
 }
 
 function complete(){state.history=state.history||{v:[],g:[]};state.history[state.mode].push({round:state.round[state.mode],domain:state.mode==='v'?state.domain:null,errors:mistakes,missedKeys:pairs.filter(p=>p.failed||p.hinted).map(p=>p.key),pairKeys:pairs.map(p=>p.key),correctKeys:pairs.filter(p=>!p.failed&&!p.hinted).map(p=>p.key),words:state.mode==='v'&&!activeSpecial?pairs.map(p=>norm(p.a)):[]});state.history[state.mode]=state.history[state.mode].slice(-20);if(state.mode==='v')state.completedWordBoards=wordBoard+1;finished=true;stopped=Date.now();let sec=Math.floor((stopped-started)/1000),remaining=Math.max(0,timeBudget-sec),earned=0,round=state.round[state.mode];if(round>(state.bonusAwarded[state.mode]||0)){earned=remaining;state.bonusPoints+=earned;state.chapterEarned[state.mode]+=earned;state.bonusAwarded[state.mode]=round}completedPerfect=mistakes===0&&!roundGuessed&&!notes.some(n=>n.kind==='hint');state.perfectStreak[state.mode]=completedPerfect?state.perfectStreak[state.mode]+1:0;let div=$('done');div.replaceChildren();let b=document.createElement('b');b.textContent='本关完成';let p=document.createElement('div');p.textContent=`${pairs.length} 组 · 用时 ${sec} 秒 · 剩余 ${remaining} 秒奖励 +${earned} 分 · ${attempts?Math.round(pairs.length/attempts*100):100}% 配对正确率`;div.append(b,p);
- if(state.mode==='v'){
+ if(state.mode==='v'&&!activeSpecial){
    const progress=document.createElement('div');
    progress.id='wordRoundProgress';
    div.append(progress);
