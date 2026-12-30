@@ -1,8 +1,8 @@
 "use strict";
 const DATA=window.ACADEMIC_EXAM_DATA;
 const W=Object.fromEntries(DATA.vocabulary.map(w=>[w.word,w])), U=Object.fromEntries(DATA.units.map(u=>[u.id,u])), Q=Object.fromEntries([...DATA.questions,...DATA.supplementalDrills].map(q=>[q.id,q])), A=Object.fromEntries(DATA.articles.map(a=>[a.id,a]));
-const PHONE_LABELS=['配对','搭配','短句','原题','模拟','篇章'];
-const LEVELS=[['单词配对','104词','本轮每个词配对一次，全部完成后可以再来一轮。'],['词组搭配','107个搭配','从英中搭配配对练到无提示填空。'],['缩句填空','107题','先读缩短后的核心句子，再从共享词库选词。'],['原题练习','89题','完整保留原题，点击空位选词；需要时查看缩句。'],['20题模拟','随机抽题','从89道可见原题随机抽20题，按原单元词库作答。填写必要的词形变化。'],['学术篇章','18篇','阅读完整文章，九空十选项；选词并调整词形后整篇提交。']];
+const TRAINING_TABS=[[1,'配对'],[2,'搭配'],[2.5,'语境'],[3,'短句'],[4,'原题'],[5,'模拟'],[6,'篇章']];
+const LEVELS=[['单词配对','104词','本轮每个词配对一次，全部完成后可以再来一轮。'],['词义与搭配','107个搭配','从单词识义练到无提示搭配。'],['缩句填空','107题','先读缩短后的核心句子，再从共享词库选词。'],['原题练习','89题','完整保留原题，点击空位选词；需要时查看缩句。'],['20题模拟','随机抽题','从89道可见原题随机抽20题，按原单元词库作答。填写必要的词形变化。'],['学术篇章','18篇','阅读完整文章，九空十选项；选词并调整词形后整篇提交。']];
 const el=id=>document.getElementById(id);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;};
@@ -23,7 +23,7 @@ function loadMatchCycle() {
 }
 
 let matchCycle = loadMatchCycle();
-let stage=1, states={}, filters={1:'all',2:'all',3:'all',4:'all',5:'all',6:'all'},toastTimer;
+let stage=1, states={}, filters={1:'all',2:'all',2.5:'all',3:'all',4:'all',5:'all',6:'all'},toastTimer;
 
 function matchCycleSnapshot() {
   return {number: matchCycle.number, matchedIds: [...matchCycle.matched]};
@@ -108,7 +108,7 @@ function weightedPick(list,n,f){let pool=[...list],result=[];while(pool.length&&
 function getQuestion(q,lv){const level='LV'+lv;const p=lv>=4?q.originalText:q.levels[level]?.prompt;return {...q,prompt:p,expectedForm:q.levels[level]?.answerForm||q.expectedForm,forms:q.levels[level]?.acceptedForms||q.acceptedForms||[q.expectedForm],hint:q.levels.LV4?.optionalSimplifiedHint||q.levels.LV3?.prompt||'',review:lv>=4&&q.answerStatus==='review'};}
 function group(id,title,bank,questions,sub=''){return{id,title,sub,bank:shuffle(bank),questions};}
 function buildRound(lv,filter='all'){
- if(lv===2)return l2Round(filter);
+ if(lv===2||lv===2.5)return selectionRound(lv,filter);
  if(lv===1){const words=pickMatchWords(filter);return{kind:'match',words,leftOrder:shuffle(words),rightOrder:shuffle(words),matched:[],left:null,right:null,fail:[],misses:0,trials:[],note:'先选择一个英文词，再选择中文释义。',tone:'',submitted:false,start:Date.now(),startedWord:Date.now(),id:'match-'+Date.now()};}
  let groups=[],article=null;
  if(lv===3){let boards=DATA.practiceBoards.filter(b=>b.level==='LV'+lv&&(filter==='all'||(filter==='supp'?b.sourceUnitId===null:b.sourceUnitId===filter)));if(boards.length>1&&states[lv]?.groups?.[0])boards=boards.filter(x=>x.id!==states[lv].groups[0].id);let b=weightedPick(boards,1,x=>x.questionIds.reduce((n,id)=>n+weight(Q[id].bankWord,lv),0)/x.questionIds.length)[0];if(!b)throw Error('没有题组');let qs=shuffle(b.questionIds).map(id=>getQuestion(Q[id],lv));groups=[group(b.id,b.sourceUnitId?b.sourceUnitId+' · '+U[b.sourceUnitId].title:'补充词汇',b.bank,qs,'共享词库')];}
@@ -149,8 +149,13 @@ function syncDock(){
  const root=document.documentElement;if(root?.style){root.style.setProperty('--actions-height',ar+'px');root.style.setProperty('--bank-height',br+'px');}
 }
 function observeDock(){if(typeof ResizeObserver!=='undefined'){dockObserver?.disconnect();dockObserver=new ResizeObserver(syncDock);if(el('bank'))dockObserver.observe(el('bank'));if(el('actions'))dockObserver.observe(el('actions'));}syncDock();}
-function render(){const s=S();renderMatchCoverage();if(stage===2){renderNav();renderLV2(s);return;}const oldGrid=el('bankGrid'),oldGroup=oldGrid?.dataset?.group,oldScroll=oldGrid?.scrollTop||0;renderNav();renderToolbar();renderProgress();renderResult();if(s.kind==='match')renderMatch();else renderFill();renderActions();const grid=el('bankGrid');if(grid?.dataset?.group===oldGroup&&oldGroup)grid.scrollTop=oldScroll;observeDock();el('localInfo').textContent='专项练习记录：'+records.length+' 条，保存在本机。';}
-function renderNav(){el('nav').innerHTML=LEVELS.map((l,i)=>'<button class="tab'+(i+1===stage?' active':'')+'" data-lv="'+(i+1)+'" '+(i+1===stage?'aria-current="step"':'')+'><span class="level">LV'+(i+1)+'</span><span><strong>'+PHONE_LABELS[i]+'</strong><small>'+l[1]+'</small></span></button>').join('');}
+function render(){const s=S();renderMatchCoverage();renderNav();if(s.kind==='selection'){renderSelection(s);return;}const oldGrid=el('bankGrid'),oldGroup=oldGrid?.dataset?.group,oldScroll=oldGrid?.scrollTop||0;renderToolbar();renderProgress();renderResult();if(s.kind==='match')renderMatch();else renderFill();renderActions();const grid=el('bankGrid');if(grid?.dataset?.group===oldGroup&&oldGroup)grid.scrollTop=oldScroll;observeDock();el('localInfo').textContent='专项练习记录：'+records.length+' 条，保存在本机。';}
+function renderNav() {
+  el('nav').innerHTML = TRAINING_TABS.map(([level, label]) => '<button class="tab' +
+    (level === stage ? ' active' : '') + '" data-lv="' + level + '"' +
+    (level === stage ? ' aria-current="step"' : '') + '><span class="level">LV' + level +
+    '</span><strong>' + label + '</strong></button>').join('');
+}
 function renderToolbar(){const l=LEVELS[stage-1],v=filters[stage];let opts=[];if(stage!==5){opts=[['all',stage===6?'按难度顺序练习':stage===1?'全部单元 · 本轮剩余词':'全部单元 · 滚动抽取']];if(stage===6){opts.push(...[1,2,3].map(i=>['tier'+i,'难度 '+i+' · 随机文章']),...DATA.articles.map(a=>[a.id,a.id+' · '+a.title]));}else{opts.push(...DATA.units.map(u=>[u.id,u.id+' · '+u.title]));if(stage===2||stage===3)opts.push(['supp','补充词汇']);}}
  const filter=opts.length?'<label for="filter">范围</label><select id="filter">'+opts.map(([id,title])=>'<option value="'+h(id)+'" '+(id===v?'selected':'')+'>'+h(title)+'</option>').join('')+'</select>':'';
  el('toolbar').innerHTML='<div><h1>'+l[0]+'</h1><p>'+l[2]+'</p></div><div class="control">'+filter+'<button id="newRound" class="btn small ghost">'+(stage===5?'重抽20题':'换一关')+'</button></div>';}
@@ -268,7 +273,7 @@ function submit() {
   render();
   window.scrollTo({top:0, behavior:'smooth'});
 }
-function repeat(){let s=S();if(s.kind==='lv2'){states[2]=l2Round(filters[2],{mode:s.mode,ids:s.ids});render();window.scrollTo({top:0,behavior:'auto'});return;}if(s.kind==='match'){newRound(false);return;}else{let n={...s,groups:s.groups.map(g=>({...g,bank:shuffle(g.bank)})),answers:{},first:{},hintOpen:{},hintUsed:{},elapsed:{},active:s.order[0],bankCollapsed:false,activeSince:Date.now(),start:Date.now(),submitted:false,result:null,readingChoice:null,readingDone:false,id:'LV'+stage+'-'+Date.now()+'-repeat'};states[stage]=n;}render();window.scrollTo({top:0,behavior:'smooth'});}
+function repeat(){let s=S();if(s.kind==='selection'){states[stage]=selectionRound(stage,filters[stage],s);render();window.scrollTo({top:0,behavior:'auto'});return;}if(s.kind==='match'){newRound(false);return;}else{let n={...s,groups:s.groups.map(g=>({...g,bank:shuffle(g.bank)})),answers:{},first:{},hintOpen:{},hintUsed:{},elapsed:{},active:s.order[0],bankCollapsed:false,activeSince:Date.now(),start:Date.now(),submitted:false,result:null,readingChoice:null,readingDone:false,id:'LV'+stage+'-'+Date.now()+'-repeat'};states[stage]=n;}render();window.scrollTo({top:0,behavior:'smooth'});}
 function submitReading(){let s=S(),r=s.article?.readingComprehension[0];if(!s.submitted||s.readingDone||s.readingChoice===null||!r)return;s.readingDone=true;writeLog({type:'reading',sessionId:s.id,level:6,questionId:r.id,selectedIndex:s.readingChoice,correct:s.readingChoice===r.correctIndex,timestamp:new Date().toISOString()});render();}
 function exportLog() {
   const data = JSON.stringify({schemaVersion: '1.1.0', source: STORAGE, matchCycle: matchCycleSnapshot(), records}, null, 2);
@@ -290,128 +295,282 @@ el('backToMatch').addEventListener('click', event => {
   event.preventDefault();
   window.parent.postMessage('english-match-exam-back', '*');
 });
-const C2=Object.fromEntries(DATA.lv2Training.items.map(x=>[x.id,x]));
-const L2MODES={auto:'自动滚动',1:'搭配配对',2:'带中文填空',3:'无提示填空'};
-const L2TITLES={1:'LV2.1 · 搭配对对碰',2:'LV2.2 · 带中文填空',3:'LV2.3 · 无提示填空'};
-let lv2Mode='auto';
-let lv2Serial=0;
-function l2Rows(id){return records.filter(r=>r.level===2&&r.sublevel&&r.questionId===id&&r.firstAttempt!==false);}
-function l2Recommendation(id){
- let mode=1,hintedWins=0;
- for(const r of l2Rows(id)){
-  if(r.sublevel==='LV2.1'){if(r.lexicalCorrect===true){if(mode===1)mode=2;}else{mode=1;hintedWins=0;}}
-  else if(r.sublevel==='LV2.2'){if(r.lexicalCorrect===true&&!r.skipped){hintedWins++;mode=hintedWins>=2?3:2;}else{mode=1;hintedWins=0;}}
-  else if(r.sublevel==='LV2.3'){if(r.lexicalCorrect===true&&!r.hintUsed&&!r.skipped){mode=3;hintedWins=2;}else{mode=2;hintedWins=0;}}
- }
- return mode;
-}
-function l2Weight(id,previous){
- const a=l2Rows(id),last=a.at(-1);
- if(!last)return 3;
- // Recent errors are urgent; previously seen words never vanish from the pool.
- const failure=a.slice(-3).filter(r=>r.lexicalCorrect!==true||r.skipped||(r.sublevel==='LV2.3'&&r.hintUsed)).length;
- const age=Math.max(0,(Date.now()-Date.parse(last.timestamp))/86400000||0);
- return Math.max(.5,1+failure*3+Math.min(age,3)+(previous?.ids.includes(id)?0.65:0));
-}
-function l2Pool(filter){return DATA.lv2Training.items.filter(q=>filter==='all'||(filter==='supp'?q.sourceUnitId===null:q.sourceUnitId===filter));}
-function l2Round(filter='all',exact=null){
- const prev=states[2],pool=l2Pool(filter),recommended={1:[],2:[],3:[]};
- for(const q of pool)recommended[l2Recommendation(q.id)].push(q.id);
- let mode=Number(lv2Mode),ids=[];
- if(exact){mode=exact.mode;ids=exact.ids.slice();}
- else {
-  if(lv2Mode==='auto'){
-   // Alternate practice types; only promote individual phrases with supporting attempts.
-   // The two assisted rounds stay available even when some items are ready for unassisted recall.
-   const last=prev?.filter===filter?prev.mode:0;
-   const order=last===1?[2,3,1]:last===2?[3,1,2]:last===3?[1,2,3]:[1,2,3];
-   mode=order.find(m=>recommended[m].length>=Math.min(3,pool.length))||order.find(m=>recommended[m].length)||1;
+const phrases = new Map(DATA.contextTraining.items.map(item => [item.id, item]));
+const sourceReading = new Map(DATA.sourceReading.items.map(item => [item.id, item]));
+const phraseModes = ['自动滚动', '单词识义', '带词义搭配', '无提示搭配'];
+const phraseExercises = ['', 'word-sense', 'meaning-phrase', 'bare-phrase'];
+let phraseMode = 0;
+let selectionSerial = 0;
+
+function phraseRecommendation(history) {
+  let mode = 1;
+  for (const row of history) {
+    const correct = row.lexicalCorrect === true && !row.skipped;
+    if (row.exercise === 'word-sense') {
+      if (!correct) mode = 1;
+      else if (mode === 1) mode = 2;
+    }
+    if (row.exercise === 'meaning-phrase') mode = correct ? 3 : 1;
+    if (row.exercise === 'bare-phrase') mode = correct && !row.extraHintUsed ? 3 : 2;
   }
-  let candidates=lv2Mode==='auto'?recommended[mode]:pool.map(x=>x.id);
-  // Pair review can include already learned phrases, but unassisted fill never forces unseen phrases.
-  let n=6;
-  ids=weightedPick(candidates,n,id=>l2Weight(id,prev));
-  if(mode===1&&ids.length<n){
-   ids.push(...weightedPick(pool.map(x=>x.id).filter(id=>!ids.includes(id)),n-ids.length,id=>l2Weight(id,prev)));
-  }
- }
- if(!ids.length)throw Error('LV2 scope is empty');
- const s={kind:'lv2',mode,selection:lv2Mode,filter,ids,matched:[],left:null,right:null,fail:[],trials:[],misses:0,note:'',tone:'',submitted:false,idx:0,results:[],hintOpen:false,answered:false,choice:null,skipped:false,start:Date.now(),startedWord:Date.now(),id:'LV2-'+Date.now()+'-'+(++lv2Serial)};
- s.leftOrder=shuffle(ids);s.rightOrder=shuffle(ids);
- if(mode!==1)s.options=Object.fromEntries(ids.map(id=>[id,shuffle([C2[id].bankWord,...C2[id].distractors.slice(0,mode===2?2:3)])]));
- return s;
-}
-function l2Log(s,q,details){
- const src=Q[q.id];
- writeLog({type:s.mode===1?'phrase-match':'phrase-fill',sessionId:s.id,level:2,sublevel:'LV2.'+s.mode,supportMode:s.selection,wordId:q.wordId,questionId:q.id,sourceUnitId:q.sourceUnitId,sourceOriginalQuestionId:src?.sourceNumber?q.id:null,sourceAnswerStatus:src?.answerStatus||'supplemental',answerStatus:'authored-practice',formCorrect:null,timestamp:new Date().toISOString(),elapsedMs:Math.max(0,Date.now()-s.startedWord),...details});
-}
-function l2Select(side,id){
- const s=S();if(s.kind!=='lv2'||s.mode!==1||s.submitted||!s.ids.includes(id)||s.matched.includes(id))return;
- s.fail=[];s[side]=s[side]===id?null:id;
- if(s.left&&s.right){
-  const a=s.left,b=s.right,q=C2[a],correct=a===b,firstAttempt=!s.trials.some(t=>t.id===a);
-  s.trials.push({id:a,chosen:b,correct});
-  l2Log(s,q,{selectedBankWord:correct?q.bankWord:C2[b].bankWord,selectedPhraseId:b,firstAttempt,lexicalCorrect:correct,hintUsed:!firstAttempt,skipped:false});
-  s.startedWord=Date.now();
-  s.note=q.phraseEn+' · '+q.phraseZh;
-  s.tone=correct?'success':'error';
-  if(correct)s.matched.push(a);else{s.misses++;s.fail=['left:'+a,'right:'+b];}
-  s.left=s.right=null;
-  if(s.matched.length===s.ids.length)s.submitted=true;
- }
- render();
-}
-function l2Answer(word,skip=false){
- const s=S();if(s.kind!=='lv2'||s.mode===1||s.submitted||s.answered)return;
- const q=C2[s.ids[s.idx]];
- if(!skip&&!s.options[q.id].includes(word))return;
- const correct=!skip&&word===q.bankWord;
- s.answered=true;s.choice=skip?null:word;s.skipped=skip;
- s.results.push({id:q.id,correct,aid:s.mode===2||s.hintOpen,skipped:skip,choice:s.choice});
- l2Log(s,q,{selectedBankWord:s.choice,firstChoice:s.choice,submittedForm:null,lexicalCorrect:correct,firstAttempt:true,hintUsed:s.mode===2||s.hintOpen,skipped:skip});
- render();
-}
-function l2Next(){
- const s=S();if(s.kind!=='lv2'||!s.answered||s.submitted)return;
- if(s.idx===s.ids.length-1)s.submitted=true;
- else{s.idx++;s.answered=false;s.choice=null;s.skipped=false;s.hintOpen=false;s.startedWord=Date.now();}
- render();window.scrollTo({top:0,behavior:'auto'});
-}
-function l2SetMode(mode){
- if(!Object.hasOwn(L2MODES,mode)||mode===lv2Mode)return;
- lv2Mode=mode;states[2]=l2Round(filters[2]);render();window.scrollTo({top:0,behavior:'auto'});
-}
-function l2Result(s){
- const correct=s.mode===1?s.ids.filter(id=>s.matched.includes(id)&&!s.trials.some(t=>t.id===id&&!t.correct)).length:s.results.filter(r=>r.correct).length;
- return '<div class="result l2-result"><div><div class="score">'+correct+' / '+s.ids.length+'</div><small>'+ (s.mode===1?'首次配对正确':s.mode===2?'带提示选词正确':'本轮选词正确')+'</small></div><div><b>'+ (s.mode===1?s.misses:s.results.filter(r=>!r.correct).length)+'</b> '+ (s.mode===1?'次错配':'题待复现')+'<br><small>错词会优先滚动出现</small></div></div>';
-}
-function l2Marked(q){
- let [a,b]=q.prompt.split('___');return h(a)+'<strong>'+h(q.answerForm)+'</strong>'+h(b);
-}
-function renderLV2(s){
- const n=s.mode===1?s.matched.length:s.results.length,t=s.ids.length;
- // Name the actual support level; selection is optional, not a pass/fail lock.
- el('toolbar').innerHTML='<div><h1>词组搭配</h1></div><div class="control"><select id="filter" aria-label="训练范围">'+[['all','全部单元 · 107个搭配'],...DATA.units.map(u=>[u.id,u.id+' · '+u.title]),['supp','补充词汇']].map(([id,title])=>'<option value="'+h(id)+'" '+(id===filters[2]?'selected':'')+'>'+h(title)+'</option>').join('')+'</select><button id="newRound" class="btn small ghost">换一关</button></div><div class="l2-modebar" aria-label="搭配训练方式">'+['auto','1','2','3'].map(m=>'<button class="'+(lv2Mode===m?'active':'')+'" data-l2-mode="'+m+'" aria-pressed="'+(lv2Mode===m)+'">'+L2MODES[m]+'</button>').join('')+'</div><div class="l2-mode-caption"><b>'+L2TITLES[s.mode]+'</b><span>'+ (s.selection==='auto'?'按每个搭配的记录自动进阶':'手动练习')+'</span></div>';
- el('progressFill').style.width=n/t*100+'%';el('progressCount').innerHTML='<b>'+n+'</b> / '+t;
- el('result').innerHTML=s.submitted?l2Result(s):'';
- if(s.submitted){
-  el('content').innerHTML='<section class="panel l2-review"><h3>本轮搭配</h3>'+s.ids.map(id=>{let q=C2[id],ok=s.mode===1?!s.trials.some(t=>t.id===id&&!t.correct):s.results.some(r=>r.id===id&&r.correct);return '<div class="l2-review-row"><span class="l2-review-status '+(ok?'success':'error')+'">'+(ok?'✓':'↻')+'</span><div><div class="l2-full">'+l2Marked(q)+'</div><div class="l2-zh">'+h(q.phraseZh)+'</div></div></div>';}).join('')+'</section>';
-  el('actions').innerHTML='<span class="smalltext">不必全对才能继续</span><div class="right-actions"><button class="btn" id="repeat">再练本关</button><button class="btn primary" id="advance">继续滚动</button></div>';
- } else if(s.mode===1){
-  const tile=(id,side)=>'<button class="tile l2-tile '+(side==='right'?'zh ':'')+(s.matched.includes(id)?'matched':s[side]===id?'picked':s.fail.includes(side+':'+id)?'fail':'')+'" data-l2-side="'+side+'" data-l2-id="'+h(id)+'" '+(s.matched.includes(id)?'disabled':'')+'>'+ (side==='left'?l2Marked(C2[id]):h(C2[id].phraseZh))+(s.matched.includes(id)?' ✓':'')+'</button>';
-  el('content').innerHTML='<section class="panel match-panel l2-match"><div class="l2-match-head"><span>英文搭配</span><span>对应含义</span></div><div class="match-grid"><div class="col">'+s.leftOrder.map(id=>tile(id,'left')).join('')+'</div><div class="col">'+s.rightOrder.map(id=>tile(id,'right')).join('')+'</div></div><div class="l2-match-note '+s.tone+'" role="status">'+(s.note?(s.tone==='success'?'✓ ':'↻ 正确搭配：')+h(s.note):'点击一组英文和中文，连成正确搭配。')+'</div></section>';
-  el('actions').innerHTML='<span class="smalltext">错配 '+s.misses+' 次</span><div class="right-actions"><button class="btn" id="l2SkipRound">先练下一组</button><button class="btn primary" disabled>'+n+'/'+t+' 组</button></div>';
- } else {
-  const q=C2[s.ids[s.idx]],showZh=s.mode===2||s.hintOpen||s.answered;
-  let prompt=q.prompt.split('___').map(h).join('<span class="l2-blank'+(s.answered?' shown':'')+'">'+(s.answered?h(q.answerForm):'______')+'</span>');
-  const feedback=s.answered?'<div class="l2-feedback '+(s.choice===q.bankWord?'success':'error')+'" role="status"><b>'+(s.skipped?'先认识它':s.choice===q.bankWord?'✓ 正确':'这次记住这个搭配')+'</b><div class="l2-full">'+l2Marked(q)+'</div><div class="l2-zh">'+h(q.phraseZh)+'</div><small>词库原形：'+h(q.bankWord)+(q.answerForm.toLowerCase()!==q.bankWord?' · 此处词形：'+h(q.answerForm):'')+'</small></div>':'';
-  el('content').innerHTML='<section class="panel l2-question"><div class="l2-qtop"><span>第 '+(s.idx+1)+' / '+t+' 题</span>'+(s.mode===3&&!s.hintOpen&&!s.answered?'<button class="btn small ghost" id="l2Hint">看中文提示</button>':'')+'</div>'+(showZh&&!s.answered?'<div class="l2-cue"><small>搭配含义</small><div>'+h(q.phraseZh)+'</div></div>':'')+'<div class="l2-prompt">'+prompt+'</div>'+feedback+'</section><aside class="panel bank l2-bank" id="bank"><div class="bank-head"><div class="bank-title-copy"><b>'+(s.answered?'本题已作答':'选择对应原形')+'</b><span class="bank-group-label">'+(s.mode===2?'3 个候选词':'4 个候选词')+' · 不考拼写</span></div></div><div class="l2-options">'+s.options[q.id].map(w=>'<button class="option l2-choice '+(s.answered?(w===q.bankWord?'l2-good':w===s.choice?'l2-bad':''):'')+'" data-l2-option="'+h(w)+'" '+(s.answered?'disabled':'')+'>'+h(w)+(s.answered&&w===q.bankWord?' ✓':'')+'</button>').join('')+'</div></aside>';
-  el('actions').innerHTML='<span class="smalltext">'+(s.answered?'已记录；错词会回来':'不会可以直接看答案')+'</span><div class="right-actions">'+(s.answered?'<button class="btn primary" id="l2Next">'+(s.idx===t-1?'查看本轮':'下一题 ›')+'</button>':'<button class="btn" id="l2Skip">不会 / 学一下</button>')+'</div>';
- }
- observeDock();el('localInfo').textContent='专项练习记录：'+records.length+'条；LV2 记录包含搭配 ID、子级、提示与首次正确情况。';
+  return mode;
 }
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;if(d.l2Mode){l2SetMode(d.l2Mode);return;}if(d.l2Side){l2Select(d.l2Side,d.l2Id);return;}if(d.l2Option){l2Answer(d.l2Option);return;}if(b.id==='l2Next'){l2Next();return;}if(b.id==='l2Hint'){S().hintOpen=true;render();return;}if(b.id==='l2Skip'){l2Answer(null,true);return;}if(b.id==='l2SkipRound'){newRound(false);return;}if(d.lv){setStage(+d.lv);return;}if(d.side){matchPick(d.side,d.word);return;}if(d.jump){jumpTo(d.jump);return;}if(d.blank){pickBlank(d.blank);return;}if(d.option){choose(d.option);return;}if(d.hint){let s=S();s.hintOpen[d.hint]=!s.hintOpen[d.hint];if(s.hintOpen[d.hint])s.hintUsed[d.hint]=true;render();return;}if(b.id==='toggleBank'){let s=S();s.bankCollapsed=!s.bankCollapsed;render();return;}if(b.id==='prevQuestion'){navigateStep(-1);return;}if(b.id==='nextQuestion'){navigateStep(1);return;}if(b.id==='nextCycle'){startNextMatchCycle();return;}if(b.id==='allRemaining'){changeFilter('all');return;}if(b.id==='newRound'){newRound();return;}if(b.id==='nextBlank'){moveNext(S());return;}if(b.id==='clearAnswer'){clearAnswer();return;}if(b.id==='rootReset'){changeForm(S().answers[S().active].root);render();return;}if(b.id==='submit'){submit();return;}if(b.id==='repeat'){repeat();return;}if(b.id==='advance'){newRound(false);return;}if(b.id==='submitReading'){submitReading();return;}if(b.id==='exportLog'){exportLog();return;}if(b.id==='clearLog'&&confirm('清空本机的专项练习和配对进度？')){records=[];matchCycle={number:1,matched:new Set()};states={};try{localStorage.removeItem(STORAGE)}catch(e){}saveMatchCycle();render();toast('已清空专项记录');}});
+function selectionRound(level, filter, retry = null) {
+  const reading = level === 2.5;
+  const bank = reading ? sourceReading : phrases;
+  const unit = filter === 'supp' ? null : filter;
+  const pool = [...bank.values()].filter(item => filter === 'all' || item.sourceUnitId === unit);
+  const history = new Map(pool.map(item => [item.id, []]));
+  for (const row of records) {
+    if (row.level !== level || row.trainingVersion !== (reading ? 4 : 3) || row.firstAttempt !== true) continue;
+    history.get(row.questionId)?.push(row);
+  }
+
+  const correct = row => reading ? row?.practiceCorrect === true : row?.lexicalCorrect === true;
+  const needsReview = row => !correct(row) || (!reading && row.extraHintUsed);
+  const knownPhrases = reading ? new Set(records.filter(row => row.trainingVersion === 3 && row.level === 2 &&
+    row.firstAttempt === true && row.lexicalCorrect === true).map(row => row.questionId)) : new Set();
+  const weights = new Map(pool.map(item => {
+    const rows = history.get(item.id), last = rows.at(-1);
+    const age = reading ? 0 : Math.min(3, Math.max(0, (Date.now() - Date.parse(last?.timestamp)) / 86400000 || 0));
+    const base = last ? 1 + rows.slice(-4).filter(needsReview).length * 3 + age : (reading ? 4 : 3);
+    return [item.id, base + (knownPhrases.has(item.id) ? 1 : 0)];
+  }));
+
+  const previous = states[level];
+  const ids = retry ? retry.tasks.map(task => task.id) : [];
+  if (!retry) {
+    const size = Math.min(reading ? DATA.sourceReading.roundSize : DATA.contextTraining.roundSize, pool.length);
+    const poolIds = pool.map(item => item.id);
+    const take = (candidates, limit) => {
+      const available = candidates.filter(id => history.has(id) && !ids.includes(id));
+      ids.push(...weightedPick(available, Math.min(limit, size - ids.length), id => weights.get(id)));
+    };
+    if (previous?.filter === filter) take(previous.results.map(result => result.id), 3);
+    take(poolIds.filter(id => {
+      const last = history.get(id).at(-1);
+      return last && needsReview(last);
+    }), 3);
+    if (reading) take(poolIds.filter(id => !history.get(id).length), 3);
+    take(poolIds, size);
+  }
+
+  const retryModes = new Map(retry?.tasks.map(task => [task.id, task.mode]));
+  const tasks = (retry ? ids : shuffle(ids)).map(id => {
+    const item = phrases.get(id);
+    const mode = reading ? null : retryModes.get(id) || phraseMode || phraseRecommendation(history.get(id));
+    const options = !reading && mode === 1
+      ? [item, ...shuffle(item.senseDistractorIds).slice(0, 3).map(key => phrases.get(key))]
+        .map(option => ({value: option.bankWord, label: option.targetZh}))
+      : [item.bankWord, ...item.distractors.slice(0, reading || mode === 2 ? 2 : 3)]
+        .map(word => ({value: word, label: word}));
+    return {id, mode, options: shuffle(options), readFirst: reading && !correct(history.get(id).at(-1))};
+  });
+  const session = {kind:'selection', level, filter, tasks, index:0, results:[], submitted:false,
+    id:'LV' + level + '-' + Date.now() + '-' + (++selectionSerial)};
+  startSelectionItem(session);
+  return session;
+}
+
+function startSelectionItem(session) {
+  session.phase = session.tasks[session.index].readFirst ? 'read' : 'answer';
+  session.assisted = session.phase === 'read';
+  session.startedAt = Date.now();
+}
+
+function answerSelection(value, skipped = false) {
+  const session = S();
+  if (session.kind !== 'selection' || session.phase !== 'answer' || session.submitted) return;
+  const task = session.tasks[session.index];
+  const choice = task.options.find(option => option.value === value);
+  if (!skipped && !choice) return;
+  const reading = session.level === 2.5;
+  const item = (reading ? sourceReading : phrases).get(task.id);
+  const correct = !skipped && value === item.bankWord;
+  const review = reading && item.sourceAnswerStatus === 'review';
+  const assisted = session.assisted || task.mode === 2;
+  session.results.push({id:task.id, value, correct, assisted, review, skipped});
+  session.phase = 'feedback';
+
+  const related = reading
+    ? {practiceCorrect:correct, provisionalLexicalCorrect:review ? correct : null, readingShown:session.assisted}
+    : {selectedMeaning:task.mode === 1 ? choice?.label ?? null : null};
+  writeLog({
+    trainingVersion:reading ? 4 : 3, type:reading ? 'source-context' : 'context-selection',
+    level:session.level, sublevel:reading ? 'LV2.5' : 'LV2.' + task.mode,
+    exercise:reading ? 'source-short-fill' : phraseExercises[task.mode],
+    sessionId:session.id, questionId:item.id, wordId:item.wordId, sourceUnitId:item.sourceUnitId,
+    sourceOriginalQuestionId:reading ? item.id : item.sourceOriginalQuestionId,
+    answerStatus:reading ? item.sourceAnswerStatus : 'authored-practice', sourceAnswerStatus:item.sourceAnswerStatus,
+    selectedBankWord:value, firstChoice:value, submittedForm:null,
+    lexicalCorrect:review ? null : correct, formCorrect:null, firstAttempt:true,
+    hintUsed:assisted, extraHintUsed:session.assisted, skipped, ...related,
+    elapsedMs:Math.max(0, Date.now() - session.startedAt), timestamp:new Date().toISOString()
+  });
+  render();
+}
+
+function nextSelectionItem() {
+  const session = S();
+  if (session.kind !== 'selection' || session.phase !== 'feedback' || session.submitted) return;
+  if (session.index === session.tasks.length - 1) session.submitted = true;
+  else {
+    session.index++;
+    startSelectionItem(session);
+  }
+  render();
+  window.scrollTo({top:0, behavior:'auto'});
+}
+
+function selectPhraseMode(mode) {
+  if (stage !== 2 || !phraseModes[mode] || mode === phraseMode) return;
+  phraseMode = mode;
+  newRound(false);
+}
+
+function selectionAssist(action) {
+  const session = S();
+  if (session.kind !== 'selection' || session.submitted || session.phase === 'feedback') return;
+  if (action === 'start') {
+    session.phase = 'answer';
+    session.startedAt = Date.now();
+  } else {
+    session.assisted = true;
+    if (action === 'read') session.phase = 'read';
+  }
+  render();
+  if (action !== 'hint') window.scrollTo({top:0, behavior:'auto'});
+}
+
+function selectionPrompt(prompt, form) {
+  const blank = form
+    ? '<strong class="c-blank filled">' + h(form) + '</strong>'
+    : '<span class="c-blank" aria-label="空格">______</span>';
+  return prompt.split('___').map(h).join(blank);
+}
+
+function selectionChoices(task, item, result) {
+  return '<div class="c-options" aria-label="候选选项">' + task.options.map(option => {
+    const correct = option.value === item.bankWord;
+    const style = result ? (correct ? 'right' : result.value === option.value ? 'wrong' : 'muted-choice') : '';
+    return '<button class="c-option ' + (task.mode === 1 ? 'meaning ' : 'english ') + style +
+      '" data-selection-option="' + h(option.value) + '"' + (result ? ' disabled' : '') + '>' +
+      h(option.label) + (result && correct ? ' <span aria-hidden="true">✓</span>' : '') + '</button>';
+  }).join('') + '</div>';
+}
+
+function originalSegments(item) {
+  return '<div class="r25-original"><div class="r25-original-head"><b>原题分段</b><span>' +
+    h(item.sourceUnitId) + ' · ' + item.sourceNumber + '</span></div>' +
+    item.originalSegments.map(part => '<div class="r25-segment">' + selectionPrompt(part, item.originalForm) + '</div>').join('') +
+    '<div class="r25-translation">' + h(item.originalZh) + '</div></div>';
+}
+
+function renderSelectionSummary(session, reading) {
+  const scored = session.results.filter(result => !result.review);
+  const correct = scored.filter(result => result.correct);
+  const independent = correct.filter(result => !result.assisted).length;
+  const review = session.results.length - scored.length;
+  el('result').innerHTML = '<div class="result c-summary"><div><div class="score">' + correct.length +
+    ' / ' + scored.length + '</div><small>' + (reading ? '原题练习选词正确' : '本轮选词正确') +
+    '</small></div><div><b>' + independent + '</b><small>' + (reading ? '未先看答案正确' : '无词义提示正确') +
+    '</small>' + (review ? '<small>' + review + ' 道待核对单列</small>' : '') + '</div></div>';
+  el('content').innerHTML = '<section class="panel c-review"><h3>本轮回顾</h3>' + session.results.map(result => {
+    const item = (reading ? sourceReading : phrases).get(result.id);
+    const english = reading ? selectionPrompt(item.shortPrompt, item.shortForm) : h(item.phraseEn);
+    const note = result.review ? '原题待核对' : reading ? (result.assisted ? '先读后填' : '直接试填') : '';
+    return '<div class="c-review-row"><span class="' + (result.correct ? 'c-ok' : 'c-no') + '">' +
+      (result.review ? '?' : result.correct ? '✓' : '↻') + '</span><div><b>' + h(item.bankWord) +
+      '</b> <span class="c-meaning-inline">' + h(item.targetZh) + '</span><div class="c-review-en">' + english +
+      '</div><div class="c-translation">' + h(reading ? item.shortZh : item.phraseZh) + '</div>' +
+      (note ? '<small class="muted">' + note + '</small>' : '') + '</div></div>';
+  }).join('') + '</section>';
+  el('actions').innerHTML = '<div class="right-actions"><button class="btn" id="repeat">再练本关</button>' +
+    '<button class="btn primary" id="advance">继续滚动</button></div>';
+}
+
+function renderSelectionQuestion(session, reading) {
+  const task = session.tasks[session.index];
+  const item = (reading ? sourceReading : phrases).get(task.id);
+  const position = '第 ' + (session.index + 1) + ' / ' + session.tasks.length + ' 题';
+  const review = reading && item.sourceAnswerStatus === 'review'
+    ? '<div class="r25-alert">建议答案，原题待核对</div>' : '';
+  if (session.phase === 'read') {
+    el('content').innerHTML = '<section class="panel r25-card"><div class="r25-top"><span>' + position +
+      '</span><span>' + h(item.sourceUnitId) + ' · 原题 ' + item.sourceNumber + '</span></div>' + review +
+      '<div class="r25-section"><span class="r25-label">先看缩句</span><div class="r25-en">' +
+      selectionPrompt(item.shortPrompt, item.shortForm) + '</div><div class="r25-translation">' + h(item.shortZh) +
+      '</div></div>' + originalSegments(item) + '<div class="r25-focus"><b>' + h(item.bankWord) + '</b> ' +
+      h(item.targetZh) + '<div>' + h(item.explanationZh) + '</div></div></section>';
+    el('actions').innerHTML = '<div class="right-actions"><button class="btn primary c-next" id="selectionStart">' +
+      '试填短句 ›</button></div>';
+    return;
+  }
+  const result = session.phase === 'feedback' ? session.results.at(-1) : null;
+  const sense = !reading && task.mode === 1;
+  const hint = result ? '' : reading
+    ? '<button class="c-link" id="selectionRead">看原句与词义</button>'
+    : task.mode === 3 && !session.assisted ? '<button class="c-link" id="selectionHint">看词义提示</button>' : '';
+  const cue = !reading && !result && (task.mode === 2 || session.assisted)
+    ? '<div class="c-cue"><small>目标词义</small><b>' + h(item.targetZh) + '</b></div>' : '';
+  const question = sense
+    ? '<div class="c-word-zone"><div class="c-word">' + h(item.bankWord) +
+      '</div><div class="c-word-label">选择这个词的教材常用义</div></div>'
+    : cue + '<div class="c-prompt">' + selectionPrompt(reading ? item.shortPrompt : item.prompt,
+      result ? (reading ? item.shortForm : item.answerForm) : null) + '</div>';
+  const feedback = result ? '<div class="c-feedback ' + (result.correct ? 'good' : 'learn') +
+    '" role="status"><div class="c-fb-top"><b>' +
+    (result.skipped ? '认识一下' : result.correct ? (review ? '✓ 与建议答案匹配' : '✓ 正确') : '↻ 再理解一次') +
+    '</b><span>' + h(item.bankWord) + ' · ' + h(item.targetZh) + '</span></div>' +
+    (sense ? '<div class="c-fb-en">' + h(item.phraseEn) + '</div>' : '') +
+    '<div class="c-translation">' + h(reading ? item.shortZh : item.phraseZh) + '</div>' +
+    (reading ? '<div class="r25-focus-detail">' + h(item.explanationZh) + '</div>' : '') + '</div>' +
+    (reading ? originalSegments(item) : '') : '';
+  el('content').innerHTML = '<section class="panel c-card"><div class="c-cardtop"><span>' + position +
+    '</span>' + hint + '</div>' + review + question + selectionChoices(task, item, result) + feedback + '</section>';
+  const status = result ? '已记录' : reading ? (session.assisted ? '本题先看过答案' : '直接试填') : '';
+  el('actions').innerHTML = '<span class="smalltext">' + status + '</span><div class="right-actions">' +
+    (result ? '<button class="btn primary c-next" id="selectionNext">' +
+      (session.index === session.tasks.length - 1 ? '查看本轮' : '下一题 ›') + '</button>'
+      : '<button class="btn c-next" id="selectionSkip">不会 / 看答案</button>') + '</div>';
+}
+
+function renderSelection(session) {
+  const reading = session.level === 2.5;
+  const task = session.tasks[session.index];
+  const scopes = [['all', reading ? '全部单元 · 89 道可见原题' : '全部单元 · 107 个搭配'],
+    ...DATA.units.map(unit => [unit.id, unit.id + ' · ' + unit.title])];
+  if (!reading) scopes.push(['supp', '补充词汇']);
+  const modebar = reading ? '' : '<div class="c-modebar" aria-label="LV2 难度">' +
+    phraseModes.map((label, mode) => '<button data-phrase-mode="' + mode + '" class="' +
+      (mode === phraseMode ? 'active' : '') + '" aria-pressed="' + (mode === phraseMode) + '">' + label + '</button>').join('') +
+    '</div>';
+  const title = session.submitted ? '本轮回顾' : reading
+    ? (session.phase === 'read' ? '理解原题' : '短句试填')
+    : 'LV2.' + task.mode + ' · ' + phraseModes[task.mode];
+  el('toolbar').innerHTML = '<div class="c-head"><h1>' + (reading ? '原题语境' : '词义与搭配') +
+    '</h1><button class="btn small ghost" id="newRound">换一关</button></div><div class="control">' +
+    '<select id="filter" aria-label="训练范围">' + scopes.map(([value, label]) => '<option value="' +
+      h(value) + '"' + (session.filter === value ? ' selected' : '') + '>' + h(label) + '</option>').join('') +
+    '</select></div>' + modebar + '<div class="c-session"><b>' + (reading ? 'LV2.5 · ' : '') + title + '</b></div>';
+  el('progressFill').style.width = session.results.length / session.tasks.length * 100 + '%';
+  el('progressCount').innerHTML = '<b>' + session.results.length + '</b> / ' + session.tasks.length;
+  el('result').replaceChildren();
+  if (session.submitted) renderSelectionSummary(session, reading);
+  else renderSelectionQuestion(session, reading);
+  observeDock();
+  el('localInfo').textContent = '专项练习记录：' + records.length + ' 条，保存在本机。';
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;if(d.phraseMode!==undefined){selectPhraseMode(Number(d.phraseMode));return;}
+ if(d.selectionOption){answerSelection(d.selectionOption);return;}
+ if(b.id==='selectionSkip'){answerSelection(null,true);return;}
+ if(b.id==='selectionNext'){nextSelectionItem();return;}
+ if(b.id==='selectionStart'){selectionAssist('start');return;}
+ if(b.id==='selectionRead'){selectionAssist('read');return;}
+ if(b.id==='selectionHint'){selectionAssist('hint');return;}
+ if(d.lv){setStage(+d.lv);return;}if(d.side){matchPick(d.side,d.word);return;}if(d.jump){jumpTo(d.jump);return;}if(d.blank){pickBlank(d.blank);return;}if(d.option){choose(d.option);return;}if(d.hint){let s=S();s.hintOpen[d.hint]=!s.hintOpen[d.hint];if(s.hintOpen[d.hint])s.hintUsed[d.hint]=true;render();return;}if(b.id==='toggleBank'){let s=S();s.bankCollapsed=!s.bankCollapsed;render();return;}if(b.id==='prevQuestion'){navigateStep(-1);return;}if(b.id==='nextQuestion'){navigateStep(1);return;}if(b.id==='nextCycle'){startNextMatchCycle();return;}if(b.id==='allRemaining'){changeFilter('all');return;}if(b.id==='newRound'){newRound();return;}if(b.id==='nextBlank'){moveNext(S());return;}if(b.id==='clearAnswer'){clearAnswer();return;}if(b.id==='rootReset'){changeForm(S().answers[S().active].root);render();return;}if(b.id==='submit'){submit();return;}if(b.id==='repeat'){repeat();return;}if(b.id==='advance'){newRound(false);return;}if(b.id==='submitReading'){submitReading();return;}if(b.id==='exportLog'){exportLog();return;}if(b.id==='clearLog'&&confirm('清空本机的专项练习和配对进度？')){records=[];matchCycle={number:1,matched:new Set()};states={};try{localStorage.removeItem(STORAGE)}catch(e){}saveMatchCycle();render();toast('已清空专项记录');}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){changeFilter(e.target.value);return;}if(e.target.name==='rc'){S().readingChoice=Number(e.target.value);render();}});
 document.addEventListener('input',e=>{if(e.target.id==='formInput')changeForm(e.target.value);});
 document.addEventListener('keydown',e=>{if(e.target.id==='formInput'&&e.key==='Enter'){e.preventDefault();navigateStep(1);}});

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "versionCode": 20,
-  "version": "1.0.19",
+  "versionCode": 21,
+  "version": "1.0.20",
   "minimumShellVersion": 7,
-  "package": "english-match-web-20.zip",
-  "size": 459011,
-  "sha256": "61031009f3e0bd231a1cebe8554bbbbc6480f4c8c5a2a6e730ad2a6b2f38a74a",
-  "signature": "JCrCM60qdsY3yKK6sJK41xuQhc7K2BT+YOD0qRKEXkGGToBjuSrPhulvBm1Y+MuKu5kk0bATcnfiFYnhthmM5F7gRkfXwf0stYyPG1VS7OZqhht6GYZKiqIalMN9MGMFn1Z1gbEczFQuc60X1U4vKXRrvvn8+gbOXRE9WOYcOQV6EByrxP4eq7IoI59hFYAAE8LuLVkjn8IOdK9aqquIF6BJI6blpnPoHH7nGk/XNC5QTXiV2qAA0iTXQY5Sy2N85jWeZzpL7g6NMD1kZmKgoXlQ6oWaI1LGETceUTi3F8dXfCbY75SC93+NPyBmqkIagkqz00mRf30ydqIZaVJhLWZcqL1YGFjMbPyID3FoZ8KAobnx6ZF6VYaBjPSuIVBEZAJZz+5QXwA5jRvIjkd+ogmtxuWDM/khqtro/C1pli17OQSvrssxdkbxj310K1HT8NDiMp0UNyoryhMwiIDmaWozj8yD0j9bojoCGNREX0Lfx3f/6G6zlXg8uW7Z7c5m",
-  "publishedAt": "2026-12-29T03:44:59.967Z"
+  "package": "english-match-web-21.zip",
+  "size": 499163,
+  "sha256": "2dfd5c7ff407cd8670ec554392e31fb299a989e3977b902305e8891a9410acec",
+  "signature": "Cm0vmeCiTxovRFuchUtSxjN5m6zEiXgARmX/a1v9aDm3fw1SPdrzBuc8VET9cSAdatbZ/pFpvP5XNYl+5Qkqi7qQUL7nLSeGkfpShmi3V4vITR0IhOwi9WKoVTxwjyUlDF42De7XWYA0PgeMTwQqt7cAvR4+KHNenqsdXskTCb8zJiUnBeGd1KTcFp2jTfRCjBSkNQYDtF52GZxe3GNJZO60NTa8XW6nsee27ql6l3EJoGNRi9WBlg8fYxUh99jktWsWfaiKRWQaPDJpjFPDOGeJj3keO2HpHEuTBorKMwk6aGcmCq7AeB85yhH5QUYwBiIJ4FB2yDNIqN3o1TsQVNduN+3Si7i9BqalPIz48XdKnYErKVCDhr6Y047KHcliduPTr181T7qyLZ+eeIPVyoUCUIWh43qxFwVZ4Yo4o3dh73agbMKlyqPENrNaB8egOZozi4jw7DOqgs9Kr0bF9VX6YzGvlCdsk+KqhH83OtjBLB04G2cZ/XohzqjhKwKJ",
+  "publishedAt": "2026-12-30T13:43:09.690Z"
 }
