@@ -25,7 +25,7 @@ body{background:#f1f4f8;overscroll-behavior-y:contain}
 @media(max-width:375px){.shell{padding-left:10px;padding-right:10px}.tab strong{font-size:11px}.option{font-size:12px}.question-nav button{min-width:31px;height:33px}.sentence{font-size:17px}.paragraphs{font-size:17px}}
 @media(max-height:570px){.bank{max-height:48dvh}.bank-grid{max-height:19dvh}.option{min-height:34px}.form-editor label{display:none}.toolbar p{display:none}}
 
-.match-coverage[hidden]{display:none}
+.match-coverage[hidden],.progressline[hidden]{display:none}
 .match-coverage{margin:0 0 12px;padding:12px}
 .coverage-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
 .coverage-row span{color:var(--sub);font-size:13px}

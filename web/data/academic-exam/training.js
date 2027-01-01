@@ -1,8 +1,8 @@
 "use strict";
 const DATA=window.ACADEMIC_EXAM_DATA;
-const W=Object.fromEntries(DATA.vocabulary.map(w=>[w.word,w])), U=Object.fromEntries(DATA.units.map(u=>[u.id,u])), Q=Object.fromEntries([...DATA.questions,...DATA.supplementalDrills].map(q=>[q.id,q])), A=Object.fromEntries(DATA.articles.map(a=>[a.id,a]));
+const W=Object.fromEntries(DATA.vocabulary.map(w=>[w.word,w])), U=Object.fromEntries(DATA.units.map(u=>[u.id,u])), Q=Object.fromEntries([...DATA.questions,...DATA.supplementalDrills].map(q=>[q.id,q]));
 const TRAINING_TABS=[[1,'配对'],[2,'搭配'],[2.5,'语境'],[3,'短句'],[4,'原题'],[5,'模拟'],[6,'篇章']];
-const LEVELS=[['单词配对','104词','本轮每个词配对一次，全部完成后可以再来一轮。'],['词义与搭配','107个搭配','从单词识义练到无提示搭配。'],['缩句填空','107题','先读缩短后的核心句子，再从共享词库选词。'],['原题练习','89题','完整保留原题，点击空位选词；需要时查看缩句。'],['20题模拟','随机抽题','从89道可见原题随机抽20题，按原单元词库作答。填写必要的词形变化。'],['学术篇章','18篇','阅读完整文章，九空十选项；选词并调整词形后整篇提交。']];
+const LEVELS=[['单词配对','104词','本轮每个词配对一次，全部完成后可以再来一轮。'],['词义与搭配','107个搭配','从单词识义练到无提示搭配。'],['缩句填空','107题','先读缩短后的核心句子，再从共享词库选词。'],['原题练习','89题','完整保留原题，点击空位选词；需要时查看缩句。'],['20题模拟','随机抽题','从本轮未提交的原题随机抽取，最多20题，按原单元词库作答。填写必要的词形变化。'],['学术篇章','18篇','阅读完整文章，九空十选项；选词并调整词形后整篇提交。']];
 const el=id=>document.getElementById(id);
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuffle=arr=>{const a=[...arr];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;};
@@ -48,6 +48,7 @@ function writeLogs(entries) {
   } catch {
     toast('本机存储不可用，可用导出按钮保存本次记录。');
   }
+  if (addCycleCompletions(stageCycles, entries)) saveStageCycles();
 }
 
 function writeLog(entry) {
@@ -81,27 +82,135 @@ function renderMatchCoverage() {
   const matched = DATA.vocabulary.filter(word => matchCycle.matched.has(word.id));
   const remaining = DATA.vocabulary.filter(word => !matchCycle.matched.has(word.id));
   const open = new Set([...panel.querySelectorAll('details[open]')].map(details => details.dataset.list));
-  function wordList(label, key, list) {
-    const chips = list.map(word => '<li>' + h(word.word) + '</li>').join('');
-    return '<details data-list="' + key + '"' + (open.has(key) ? ' open' : '') +
-      '><summary>' + label + ' · ' + list.length + '</summary>' +
-      (chips ? '<ul>' + chips + '</ul>' : '<p>暂无</p>') + '</details>';
-  }
   panel.innerHTML = '<div class="coverage-row"><strong>第 ' + matchCycle.number + ' 轮 · 原题词库</strong>' +
     '<span>已配对 <b>' + matched.length + ' / ' + wordIds.size + '</b> · 剩 ' + remaining.length + '</span></div>' +
     '<progress value="' + matched.length + '" max="' + wordIds.size + '" aria-label="本轮已配对词数"></progress>' +
-    wordList('已配对', 'matched', matched) + wordList('剩余词', 'remaining', remaining);
+    cycleList('已配对', 'matched', matched.map(word => word.word), open) +
+    cycleList('剩余词', 'remaining', remaining.map(word => word.word), open);
+}
+
+const STAGE_CYCLE_STORAGE = 'academic-exam-stage-cycles-v1';
+const questionLabels = entries => new Map(entries.map(item => [item.id,
+  item.bankWord + (item.sourceUnitId ? ' · ' + item.id : ' · 补充词汇')]));
+const originalLabels = questionLabels(DATA.questions);
+const cycleTargets = {
+  2: {items:questionLabels(DATA.contextTraining.items), unit:'项', done:'已答对'},
+  2.5: {items:originalLabels, unit:'题', done:'已答对'},
+  3: {items:questionLabels([...DATA.questions, ...DATA.supplementalDrills]), unit:'题', done:'已提交'},
+  4: {items:originalLabels, unit:'题', done:'已提交'},
+  5: {items:originalLabels, unit:'题', done:'已提交'},
+  6: {items:new Map(DATA.articles.map(article => [article.id, article.title])), unit:'篇', done:'已提交'}
+};
+
+function completedItem(row) {
+  if (row.level === 2 && row.type === 'context-selection' && row.trainingVersion === 3 &&
+      row.lexicalCorrect === true && !row.skipped) return row.questionId;
+  if (row.level === 2.5 && row.type === 'source-context' && row.trainingVersion === 4 &&
+      row.practiceCorrect === true && !row.skipped) return row.questionId;
+  if (row.level >= 3 && row.type === 'fill') return row.level === 6 ? row.articleId : row.questionId;
+  return null;
+}
+
+function addCycleCompletions(cycles, entries) {
+  let changed = false;
+  for (const row of entries) {
+    const cycle = cycles[row.level];
+    if (!cycle || cycle.number !== (row.cycleNumber ?? 1)) continue;
+    const id = completedItem(row);
+    if (!cycleTargets[row.level].items.has(id) || cycle.done.has(id)) continue;
+    cycle.done.add(id);
+    changed = true;
+  }
+  return changed;
+}
+
+function loadStageCycles(readSaved = true) {
+  let saved;
+  try { if (readSaved) saved = JSON.parse(localStorage.getItem(STAGE_CYCLE_STORAGE) || 'null'); } catch {}
+  const cycles = Object.fromEntries(Object.entries(cycleTargets).map(([level, target]) => {
+    const prior = saved?.[level];
+    const number = Number.isSafeInteger(prior?.number) && prior.number >= 1 ? prior.number : 1;
+    const ids = Array.isArray(prior?.completedIds) ? prior.completedIds.filter(id => target.items.has(id)) : [];
+    return [level, {number, done:new Set(ids)}];
+  }));
+  addCycleCompletions(cycles, records);
+  return cycles;
+}
+
+let stageCycles = loadStageCycles();
+
+function stageCyclesSnapshot() {
+  return Object.fromEntries(Object.entries(stageCycles).map(([level, cycle]) => [level,
+    {number:cycle.number, completedIds:[...cycle.done]}]));
+}
+
+function saveStageCycles() {
+  try { localStorage.setItem(STAGE_CYCLE_STORAGE, JSON.stringify(stageCyclesSnapshot())); }
+  catch { toast('本机存储不可用，本轮进度暂时只保留在当前页面。'); }
+}
+
+function stageCycleDone(level) {
+  return stageCycles[level].done.size === cycleTargets[level].items.size;
+}
+
+function startNextStageCycle() {
+  if (!cycleTargets[stage] || !stageCycleDone(stage)) return;
+  stageCycles[stage] = {number:stageCycles[stage].number + 1, done:new Set()};
+  saveStageCycles();
+  filters[stage] = 'all';
+  delete states[stage];
+  newRound(false);
+}
+
+function cycleList(label, key, entries, open) {
+  const chips = entries.map(entry => '<li>' + h(entry) + '</li>').join('');
+  return '<details data-list="' + key + '"' + (open.has(key) ? ' open' : '') +
+    '><summary>' + label + ' · ' + entries.length + '</summary>' +
+    (chips ? '<ul>' + chips + '</ul>' : '<p>暂无</p>') + '</details>';
+}
+
+function renderStageCoverage() {
+  const panel = el('stageCoverage');
+  panel.hidden = stage === 1;
+  if (panel.hidden) return;
+  const target = cycleTargets[stage], cycle = stageCycles[stage];
+  const open = new Set([...panel.querySelectorAll('details[open]')].map(details => details.dataset.list));
+  const complete = [], remaining = [];
+  for (const [id, label] of target.items) {
+    (cycle.done.has(id) ? complete : remaining).push(label);
+  }
+  panel.innerHTML = '<div class="coverage-row"><strong>第 ' + cycle.number + ' 轮 · LV' + stage +
+    '</strong><span>' + target.done + ' <b>' + complete.length + ' / ' + target.items.size +
+    '</b> · 剩 ' + remaining.length + ' ' + target.unit + '</span></div>' +
+    '<progress value="' + complete.length + '" max="' + target.items.size + '" aria-label="本轮完成进度"></progress>' +
+    cycleList(target.done, 'complete', complete, open) + cycleList('剩余', 'remaining', remaining, open);
+}
+
+function stageContinueButton(label) {
+  return stageCycleDone(stage)
+    ? '<button class="btn primary" id="nextStageCycle">开始第 ' + (stageCycles[stage].number + 1) + ' 轮</button>'
+    : '<button class="btn primary" id="advance">' + label + '</button>';
+}
+
+function renderStageEnd(session) {
+  const done = stageCycleDone(stage);
+  el('progressFill').style.width = '0%';
+  el('progressCount').textContent = '';
+  el('result').replaceChildren();
+  el('content').innerHTML = '<section class="panel match-empty"><strong>' +
+    (done ? '本轮目标已完成' : '当前范围已练完') + '</strong>' +
+    (stage === 2 ? previousPhraseFeedback(session.lastResult) : '') + '</section>';
+  el('actions').innerHTML = '<div class="right-actions">' + (done
+    ? stageContinueButton('')
+    : '<button class="btn primary" id="allRemaining">练习其余内容</button>') + '</div>';
 }
 
 function articlePool(filter) {
-  if (filter.startsWith('tier')) return DATA.articles.filter(article => article.difficultyTier === Number(filter.slice(4)));
-  if (filter !== 'all') return [A[filter]];
-  const completed = new Set(records.filter(row => row.type === 'fill' && row.level === 6).map(row => row.articleId));
-  for (const tier of [1, 2, 3]) {
-    const fresh = DATA.articles.filter(article => article.difficultyTier === tier && !completed.has(article.id));
-    if (fresh.length) return fresh;
-  }
-  return DATA.articles;
+  const remaining = DATA.articles.filter(article => !stageCycles[6].done.has(article.id));
+  if (filter.startsWith('tier')) return remaining.filter(article => article.difficultyTier === Number(filter.slice(4)));
+  if (filter !== 'all') return remaining.filter(article => article.id === filter);
+  const tier = Math.min(...remaining.map(article => article.difficultyTier));
+  return remaining.filter(article => article.difficultyTier === tier);
 }
 
 function weightedPick(list,n,f){let pool=[...list],result=[];while(pool.length&&result.length<n){let weights=pool.map(x=>Math.max(.05,f(x))),r=Math.random()*weights.reduce((a,b)=>a+b,0),ix=0;while(ix<pool.length-1&&r>=weights[ix]){r-=weights[ix];ix++;}result.push(pool.splice(ix,1)[0]);}return result;}
@@ -110,12 +219,53 @@ function group(id,title,bank,questions,sub=''){return{id,title,sub,bank:shuffle(
 function buildRound(lv,filter='all'){
  if(lv===2||lv===2.5)return selectionRound(lv,filter);
  if(lv===1){const words=pickMatchWords(filter);return{kind:'match',words,leftOrder:shuffle(words),rightOrder:shuffle(words),matched:[],left:null,right:null,fail:[],misses:0,trials:[],note:'先选择一个英文词，再选择中文释义。',tone:'',submitted:false,start:Date.now(),startedWord:Date.now(),id:'match-'+Date.now()};}
- let groups=[],article=null;
- if(lv===3){let boards=DATA.practiceBoards.filter(b=>b.level==='LV'+lv&&(filter==='all'||(filter==='supp'?b.sourceUnitId===null:b.sourceUnitId===filter)));if(boards.length>1&&states[lv]?.groups?.[0])boards=boards.filter(x=>x.id!==states[lv].groups[0].id);let b=weightedPick(boards,1,x=>x.questionIds.reduce((n,id)=>n+weight(Q[id].bankWord,lv),0)/x.questionIds.length)[0];if(!b)throw Error('没有题组');let qs=shuffle(b.questionIds).map(id=>getQuestion(Q[id],lv));groups=[group(b.id,b.sourceUnitId?b.sourceUnitId+' · '+U[b.sourceUnitId].title:'补充词汇',b.bank,qs,'共享词库')];}
- if(lv===4){let units=filter==='all'?DATA.units:[U[filter]],unit=weightedPick(units,1,x=>x.questions.reduce((n,id)=>n+weight(Q[id].bankWord,4),0)/x.questions.length)[0];let qs=weightedPick(unit.questions,9,id=>weight(Q[id].bankWord,4)).map(id=>getQuestion(Q[id],4));groups=[group(unit.id,unit.id+' · '+unit.title,unit.bank,qs,'原题词库 · 20词')];}
- if(lv===5){let ids=shuffle(DATA.questions.map(q=>q.id)).slice(0,20);for(let u of DATA.units){let qs=ids.filter(id=>Q[id].sourceUnitId===u.id).sort((a,b)=>Q[a].sourceNumber-Q[b].sourceNumber).map(id=>getQuestion(Q[id],5));if(qs.length)groups.push(group(u.id,u.id+' · '+u.title,u.bank,qs,'原题词库 · 20词'));}}
- if(lv===6){let pool=articlePool(filter);if(pool.length>1&&states[lv]?.article)pool=pool.filter(x=>x.id!==states[lv].article.id);article=weightedPick(pool,1,x=>x.blanks.reduce((n,b)=>n+weight(b.bankWord,6),0)/x.blanks.length)[0];groups=[group(article.id,article.title,article.bank,article.blanks.map(b=>({...b,prompt:b.completedContext,forms:b.acceptedForms,review:false,explanationZh:b.feedbackZh})), '文章共享词库')];}
- let items=groups.flatMap(g=>g.questions.map(q=>({...q,groupId:g.id})));let order=items.map(q=>q.id);
+ const pending = id => !stageCycles[lv].done.has(id);
+ const groups = [];
+ let article = null;
+ if (lv === 3) {
+   const unit = filter === 'supp' ? null : filter;
+   const boards = DATA.practiceBoards.filter(board => board.level === 'LV3' &&
+     (filter === 'all' || board.sourceUnitId === unit)).map(board => ({
+       ...board, questionIds:board.questionIds.filter(pending)
+     })).filter(board => board.questionIds.length);
+   const board = weightedPick(boards, 1, entry =>
+     entry.questionIds.reduce((sum, id) => sum + weight(Q[id].bankWord, lv), 0) / entry.questionIds.length)[0];
+   if (board) {
+     const questions = shuffle(board.questionIds).map(id => getQuestion(Q[id], lv));
+     const title = board.sourceUnitId ? board.sourceUnitId + ' · ' + U[board.sourceUnitId].title : '补充词汇';
+     groups.push(group(board.id, title, board.bank, questions, '共享词库'));
+   }
+ }
+ if (lv === 4) {
+   const units = DATA.units.filter(unit => filter === 'all' || unit.id === filter)
+     .map(unit => ({...unit, questions:unit.questions.filter(pending)})).filter(unit => unit.questions.length);
+   const unit = weightedPick(units, 1, entry =>
+     entry.questions.reduce((sum, id) => sum + weight(Q[id].bankWord, lv), 0) / entry.questions.length)[0];
+   if (unit) {
+     const questions = weightedPick(unit.questions, 9, id => weight(Q[id].bankWord, lv)).map(id => getQuestion(Q[id], lv));
+     groups.push(group(unit.id, unit.id + ' · ' + unit.title, unit.bank, questions, '原题词库 · 20词'));
+   }
+ }
+ if (lv === 5) {
+   const questions = shuffle(DATA.questions.filter(question => pending(question.id))).slice(0, 20);
+   for (const unit of DATA.units) {
+     const items = questions.filter(question => question.sourceUnitId === unit.id)
+       .sort((a, b) => a.sourceNumber - b.sourceNumber).map(question => getQuestion(question, lv));
+     if (items.length) groups.push(group(unit.id, unit.id + ' · ' + unit.title, unit.bank, items, '原题词库 · 20词'));
+   }
+ }
+ if (lv === 6) {
+   article = weightedPick(articlePool(filter), 1, entry =>
+     entry.blanks.reduce((sum, blank) => sum + weight(blank.bankWord, lv), 0) / entry.blanks.length)[0];
+   if (article) {
+     const questions = article.blanks.map(blank => ({...blank, prompt:blank.completedContext,
+       forms:blank.acceptedForms, review:false, explanationZh:blank.feedbackZh}));
+     groups.push(group(article.id, article.title, article.bank, questions, '文章共享词库'));
+   }
+ }
+ if (!groups.length) return {kind:'cycle-end'};
+ const items = groups.flatMap(g => g.questions.map(q => ({...q, groupId:g.id})));
+ const order = items.map(q => q.id);
  return {kind:'fill',groups,items,order,article,answers:{},first:{},hintOpen:{},hintUsed:{},elapsed:{},active:order[0],bankCollapsed:false,activeSince:Date.now(),start:Date.now(),submitted:false,result:null,readingChoice:null,readingDone:false,id:'LV'+lv+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)};
 }
 function S(){return states[stage]||(states[stage]=buildRound(stage,filters[stage]));}
@@ -149,7 +299,10 @@ function syncDock(){
  const root=document.documentElement;if(root?.style){root.style.setProperty('--actions-height',ar+'px');root.style.setProperty('--bank-height',br+'px');}
 }
 function observeDock(){if(typeof ResizeObserver!=='undefined'){dockObserver?.disconnect();dockObserver=new ResizeObserver(syncDock);if(el('bank'))dockObserver.observe(el('bank'));if(el('actions'))dockObserver.observe(el('actions'));}syncDock();}
-function render(){const s=S();renderMatchCoverage();renderNav();if(s.kind==='selection'){renderSelection(s);return;}const oldGrid=el('bankGrid'),oldGroup=oldGrid?.dataset?.group,oldScroll=oldGrid?.scrollTop||0;renderToolbar();renderProgress();renderResult();if(s.kind==='match')renderMatch();else renderFill();renderActions();const grid=el('bankGrid');if(grid?.dataset?.group===oldGroup&&oldGroup)grid.scrollTop=oldScroll;observeDock();el('localInfo').textContent='专项练习记录：'+records.length+' 条，保存在本机。';}
+function render(){const s=S();renderMatchCoverage();renderStageCoverage();renderNav();
+ el('progressLine').hidden = stage === 2 || s.kind === 'cycle-end';
+ if(stage===2||stage===2.5){renderSelection(s);return;}
+ if(s.kind==='cycle-end'){renderToolbar();renderStageEnd(s);observeDock();return;}const oldGrid=el('bankGrid'),oldGroup=oldGrid?.dataset?.group,oldScroll=oldGrid?.scrollTop||0;renderToolbar();renderProgress();renderResult();if(s.kind==='match')renderMatch();else renderFill();renderActions();const grid=el('bankGrid');if(grid?.dataset?.group===oldGroup&&oldGroup)grid.scrollTop=oldScroll;observeDock();el('localInfo').textContent='专项练习记录：'+records.length+' 条，保存在本机。';}
 function renderNav() {
   el('nav').innerHTML = TRAINING_TABS.map(([level, label]) => '<button class="tab' +
     (level === stage ? ' active' : '') + '" data-lv="' + level + '"' +
@@ -158,7 +311,7 @@ function renderNav() {
 }
 function renderToolbar(){const l=LEVELS[stage-1],v=filters[stage];let opts=[];if(stage!==5){opts=[['all',stage===6?'按难度顺序练习':stage===1?'全部单元 · 本轮剩余词':'全部单元 · 滚动抽取']];if(stage===6){opts.push(...[1,2,3].map(i=>['tier'+i,'难度 '+i+' · 随机文章']),...DATA.articles.map(a=>[a.id,a.id+' · '+a.title]));}else{opts.push(...DATA.units.map(u=>[u.id,u.id+' · '+u.title]));if(stage===2||stage===3)opts.push(['supp','补充词汇']);}}
  const filter=opts.length?'<label for="filter">范围</label><select id="filter">'+opts.map(([id,title])=>'<option value="'+h(id)+'" '+(id===v?'selected':'')+'>'+h(title)+'</option>').join('')+'</select>':'';
- el('toolbar').innerHTML='<div><h1>'+l[0]+'</h1><p>'+l[2]+'</p></div><div class="control">'+filter+'<button id="newRound" class="btn small ghost">'+(stage===5?'重抽20题':'换一关')+'</button></div>';}
+ el('toolbar').innerHTML='<div><h1>'+l[0]+'</h1><p>'+l[2]+'</p></div><div class="control">'+filter+'<button id="newRound" class="btn small ghost">'+(stage===5?'重抽本套':'换一关')+'</button></div>';}
 function renderProgress(){const s=S(),n=count(s),t=total(s);el('progressFill').style.width=(t?n/t*100:0)+'%';el('progressCount').innerHTML='<b>'+n+'</b> / '+t+' '+(s.kind==='match'?'已配对':'已作答');}
 function gradeQuestion(q,a,lv){const lex=norm(a?.root)===norm(q.bankWord),form=lex&&(q.forms||q.acceptedForms||[q.expectedForm]).some(x=>norm(x)===norm(a?.form));return{lex,form:lv<=3?null:form,review:q.review===true,correct:lv<=3?lex:lex&&form};}
 function scores(s,lv){if(s.kind==='match'){let missed=new Set(s.trials.filter(t=>!t.correct).map(t=>t.word));return{correct:s.words.length-missed.size,total:s.words.length,misses:s.misses};}let graded=s.items.map(q=>gradeQuestion(q,s.answers[q.id],lv));let regular=graded.filter(x=>!x.review),review=graded.filter(x=>x.review);return{correct:regular.filter(x=>x.correct).length,total:regular.length,lex:regular.filter(x=>x.lex).length,form:regular.filter(x=>x.form).length,review:review.length,provisional:review.filter(x=>x.correct).length,hints:Object.values(s.hintUsed).filter(Boolean).length};}
@@ -240,7 +393,7 @@ function renderActions(){const s=S(),n=count(s),t=total(s);
  }
  if(s.kind==='fill'&&!s.submitted){let pos=s.order.indexOf(s.active);el('actions').innerHTML='<div class="right-actions phone-actions"><button class="btn" id="prevQuestion" '+(pos===0?'disabled':'')+'>‹ 上一题</button><button class="btn" id="nextQuestion" '+(pos===t-1?'disabled':'')+'>下一题 ›</button><button class="btn primary" id="submit" '+(n<t?'disabled':'')+'>'+(stage===5?'交卷':stage===6?'提交整篇':'提交本关')+'</button></div>';syncDock();return;}
  let text=s.kind==='match'?'错配 '+s.misses+'次 · '+n+'/'+t:s.submitted?'本关记录已保存':'';
- let btn=s.submitted?'<button class="btn" id="repeat">再练本关</button><button class="btn primary" id="advance">'+(stage===5?'下一套模拟':stage===6?(filters[6].startsWith('A')?'继续练习':'下一篇文章'):'继续练习')+'</button>':'<button class="btn primary" disabled>完成 '+t+' 组配对</button>';
+ let btn=s.submitted?'<button class="btn" id="repeat">再练本关</button>'+stageContinueButton(stage===5?'下一套模拟':stage===6?'下一篇文章':'继续练习'):'<button class="btn primary" disabled>完成 '+t+' 组配对</button>';
  el('actions').innerHTML='<span class="smalltext">'+text+'</span><div class="right-actions">'+btn+'</div>';syncDock();}
 
 function pickBlank(id){const s=S();if(s.submitted)return;s.bankCollapsed=false;selectActive(s,id);render();scrollToQuestion(id);}
@@ -258,7 +411,7 @@ function submit() {
     const answer = session.answers[question.id];
     const grade = gradeQuestion(question, answer, stage);
     return {
-      type: 'fill', sessionId: session.id, level: stage,
+      type: 'fill', sessionId: session.id, level: stage, cycleNumber: stageCycles[stage].number,
       wordId: question.wordId, questionId: question.id, sourceUnitId: question.sourceUnitId || null,
       sourceOriginalQuestionId: question.id.startsWith('U') ? question.id : null,
       sourceOriginalQuestionIds: question.sourceOriginalQuestionIds || [],
@@ -276,7 +429,7 @@ function submit() {
 function repeat(){let s=S();if(s.kind==='selection'){states[stage]=selectionRound(stage,filters[stage],s);render();window.scrollTo({top:0,behavior:'auto'});return;}if(s.kind==='match'){newRound(false);return;}else{let n={...s,groups:s.groups.map(g=>({...g,bank:shuffle(g.bank)})),answers:{},first:{},hintOpen:{},hintUsed:{},elapsed:{},active:s.order[0],bankCollapsed:false,activeSince:Date.now(),start:Date.now(),submitted:false,result:null,readingChoice:null,readingDone:false,id:'LV'+stage+'-'+Date.now()+'-repeat'};states[stage]=n;}render();window.scrollTo({top:0,behavior:'smooth'});}
 function submitReading(){let s=S(),r=s.article?.readingComprehension[0];if(!s.submitted||s.readingDone||s.readingChoice===null||!r)return;s.readingDone=true;writeLog({type:'reading',sessionId:s.id,level:6,questionId:r.id,selectedIndex:s.readingChoice,correct:s.readingChoice===r.correctIndex,timestamp:new Date().toISOString()});render();}
 function exportLog() {
-  const data = JSON.stringify({schemaVersion: '1.1.0', source: STORAGE, matchCycle: matchCycleSnapshot(), records}, null, 2);
+  const data = JSON.stringify({schemaVersion: '1.2.0', source: STORAGE, matchCycle: matchCycleSnapshot(), stageCycles: stageCyclesSnapshot(), records}, null, 2);
   if (window.RecallNative?.saveBackup) {
     window.RecallNative.saveBackup(data);
     return;
@@ -320,34 +473,35 @@ function selectionRound(level, filter, retry = null) {
   const reading = level === 2.5;
   const bank = reading ? sourceReading : phrases;
   const unit = filter === 'supp' ? null : filter;
-  const pool = [...bank.values()].filter(item => filter === 'all' || item.sourceUnitId === unit);
-  const history = new Map(pool.map(item => [item.id, []]));
+  const pool = [...bank.values()].filter(item => !stageCycles[level].done.has(item.id) &&
+    (filter === 'all' || item.sourceUnitId === unit));
+  if (!retry && !pool.length) return {kind:'cycle-end', level, filter};
+  const history = new Map((retry ? retry.tasks : pool).map(item => [item.id, []]));
   for (const row of records) {
     if (row.level !== level || row.trainingVersion !== (reading ? 4 : 3) || row.firstAttempt !== true) continue;
     history.get(row.questionId)?.push(row);
   }
 
   const correct = row => reading ? row?.practiceCorrect === true : row?.lexicalCorrect === true;
-  const needsReview = row => !correct(row) || (!reading && row.extraHintUsed);
-  const knownPhrases = reading ? new Set(records.filter(row => row.trainingVersion === 3 && row.level === 2 &&
-    row.firstAttempt === true && row.lexicalCorrect === true).map(row => row.questionId)) : new Set();
-  const weights = new Map(pool.map(item => {
-    const rows = history.get(item.id), last = rows.at(-1);
-    const age = reading ? 0 : Math.min(3, Math.max(0, (Date.now() - Date.parse(last?.timestamp)) / 86400000 || 0));
-    const base = last ? 1 + rows.slice(-4).filter(needsReview).length * 3 + age : (reading ? 4 : 3);
-    return [item.id, base + (knownPhrases.has(item.id) ? 1 : 0)];
-  }));
-
   const previous = states[level];
   const ids = retry ? retry.tasks.map(task => task.id) : [];
   if (!retry) {
+    const needsReview = row => !correct(row) || (!reading && row.extraHintUsed);
+    const knownPhrases = reading ? new Set(records.filter(row => row.trainingVersion === 3 && row.level === 2 &&
+      row.firstAttempt === true && row.lexicalCorrect === true).map(row => row.questionId)) : new Set();
+    const weights = new Map(pool.map(item => {
+      const rows = history.get(item.id), last = rows.at(-1);
+      const age = reading ? 0 : Math.min(3, Math.max(0, (Date.now() - Date.parse(last?.timestamp)) / 86400000 || 0));
+      const base = last ? 1 + rows.slice(-4).filter(needsReview).length * 3 + age : (reading ? 4 : 3);
+      return [item.id, base + (knownPhrases.has(item.id) ? 1 : 0)];
+    }));
     const size = Math.min(reading ? DATA.sourceReading.roundSize : DATA.contextTraining.roundSize, pool.length);
     const poolIds = pool.map(item => item.id);
     const take = (candidates, limit) => {
       const available = candidates.filter(id => history.has(id) && !ids.includes(id));
       ids.push(...weightedPick(available, Math.min(limit, size - ids.length), id => weights.get(id)));
     };
-    if (previous?.filter === filter) take(previous.results.map(result => result.id), 3);
+    if (previous?.filter === filter && previous.results) take(previous.results.map(result => result.id), 3);
     take(poolIds.filter(id => {
       const last = history.get(id).at(-1);
       return last && needsReview(last);
@@ -390,7 +544,8 @@ function answerSelection(value, skipped = false) {
   const correct = !skipped && value === item.bankWord;
   const review = reading && item.sourceAnswerStatus === 'review';
   const assisted = session.assisted || task.mode === 2;
-  session.results.push({id:task.id, value, correct, assisted, review, skipped});
+  const result = {id:task.id, value, correct, assisted, review, skipped};
+  session.results.push(result);
   session.phase = 'feedback';
 
   const related = reading
@@ -398,7 +553,7 @@ function answerSelection(value, skipped = false) {
     : {selectedMeaning:task.mode === 1 ? choice?.label ?? null : null};
   writeLog({
     trainingVersion:reading ? 4 : 3, type:reading ? 'source-context' : 'context-selection',
-    level:session.level, sublevel:reading ? 'LV2.5' : 'LV2.' + task.mode,
+    level:session.level, cycleNumber:stageCycles[session.level].number, sublevel:reading ? 'LV2.5' : 'LV2.' + task.mode,
     exercise:reading ? 'source-short-fill' : phraseExercises[task.mode],
     sessionId:session.id, questionId:item.id, wordId:item.wordId, sourceUnitId:item.sourceUnitId,
     sourceOriginalQuestionId:reading ? item.id : item.sourceOriginalQuestionId,
@@ -408,6 +563,14 @@ function answerSelection(value, skipped = false) {
     hintUsed:assisted, extraHintUsed:session.assisted, skipped, ...related,
     elapsedMs:Math.max(0, Date.now() - session.startedAt), timestamp:new Date().toISOString()
   });
+  if (!reading) {
+    if (session.index === session.tasks.length - 1) states[2] = selectionRound(2, session.filter);
+    else {
+      session.index++;
+      startSelectionItem(session);
+    }
+    S().lastResult = result;
+  }
   render();
 }
 
@@ -476,7 +639,7 @@ function renderSelectionSummary(session, reading) {
     ' / ' + scored.length + '</div><small>' + (reading ? '原题练习选词正确' : '本轮选词正确') +
     '</small></div><div><b>' + independent + '</b><small>' + (reading ? '未先看答案正确' : '无词义提示正确') +
     '</small>' + (review ? '<small>' + review + ' 道待核对单列</small>' : '') + '</div></div>';
-  el('content').innerHTML = '<section class="panel c-review"><h3>本轮回顾</h3>' + session.results.map(result => {
+  el('content').innerHTML = '<section class="panel c-review"><h3>本关回顾</h3>' + session.results.map(result => {
     const item = (reading ? sourceReading : phrases).get(result.id);
     const english = reading ? selectionPrompt(item.shortPrompt, item.shortForm) : h(item.phraseEn);
     const note = result.review ? '原题待核对' : reading ? (result.assisted ? '先读后填' : '直接试填') : '';
@@ -487,13 +650,23 @@ function renderSelectionSummary(session, reading) {
       (note ? '<small class="muted">' + note + '</small>' : '') + '</div></div>';
   }).join('') + '</section>';
   el('actions').innerHTML = '<div class="right-actions"><button class="btn" id="repeat">再练本关</button>' +
-    '<button class="btn primary" id="advance">继续滚动</button></div>';
+    stageContinueButton('继续练习') + '</div>';
+}
+
+function previousPhraseFeedback(result) {
+  if (!result) return '';
+  const item = phrases.get(result.id);
+  const status = result.correct ? '正确' : result.skipped ? '已跳过，稍后重练' : '答错，稍后重练';
+  return '<div class="c-feedback ' + (result.correct ? 'good' : 'learn') +
+    '" role="status"><div class="c-fb-top"><b>上一题 · ' + status + '</b><span>' +
+    h(item.bankWord) + ' · ' + h(item.targetZh) + '</span></div><div class="c-fb-en">' +
+    h(item.phraseEn) + '</div><div class="c-translation">' + h(item.phraseZh) + '</div></div>';
 }
 
 function renderSelectionQuestion(session, reading) {
   const task = session.tasks[session.index];
   const item = (reading ? sourceReading : phrases).get(task.id);
-  const position = '第 ' + (session.index + 1) + ' / ' + session.tasks.length + ' 题';
+  const position = reading ? '第 ' + (session.index + 1) + ' / ' + session.tasks.length + ' 题' : '本轮搭配';
   const review = reading && item.sourceAnswerStatus === 'review'
     ? '<div class="r25-alert">建议答案，原题待核对</div>' : '';
   if (session.phase === 'read') {
@@ -528,17 +701,18 @@ function renderSelectionQuestion(session, reading) {
     (reading ? '<div class="r25-focus-detail">' + h(item.explanationZh) + '</div>' : '') + '</div>' +
     (reading ? originalSegments(item) : '') : '';
   el('content').innerHTML = '<section class="panel c-card"><div class="c-cardtop"><span>' + position +
-    '</span>' + hint + '</div>' + review + question + selectionChoices(task, item, result) + feedback + '</section>';
+    '</span>' + hint + '</div>' + review + question + selectionChoices(task, item, result) + (reading ? feedback : previousPhraseFeedback(session.lastResult)) + '</section>';
   const status = result ? '已记录' : reading ? (session.assisted ? '本题先看过答案' : '直接试填') : '';
   el('actions').innerHTML = '<span class="smalltext">' + status + '</span><div class="right-actions">' +
     (result ? '<button class="btn primary c-next" id="selectionNext">' +
-      (session.index === session.tasks.length - 1 ? '查看本轮' : '下一题 ›') + '</button>'
+      (session.index === session.tasks.length - 1 ? '查看本关' : '下一题 ›') + '</button>'
       : '<button class="btn c-next" id="selectionSkip">不会 / 看答案</button>') + '</div>';
 }
 
 function renderSelection(session) {
   const reading = session.level === 2.5;
-  const task = session.tasks[session.index];
+  const task = session.tasks?.[session.index];
+  const ended = session.kind === 'cycle-end';
   const scopes = [['all', reading ? '全部单元 · 89 道可见原题' : '全部单元 · 107 个搭配'],
     ...DATA.units.map(unit => [unit.id, unit.id + ' · ' + unit.title])];
   if (!reading) scopes.push(['supp', '补充词汇']);
@@ -546,19 +720,25 @@ function renderSelection(session) {
     phraseModes.map((label, mode) => '<button data-phrase-mode="' + mode + '" class="' +
       (mode === phraseMode ? 'active' : '') + '" aria-pressed="' + (mode === phraseMode) + '">' + label + '</button>').join('') +
     '</div>';
-  const title = session.submitted ? '本轮回顾' : reading
+  const title = ended ? '' : session.submitted ? '本关回顾' : reading
     ? (session.phase === 'read' ? '理解原题' : '短句试填')
     : 'LV2.' + task.mode + ' · ' + phraseModes[task.mode];
   el('toolbar').innerHTML = '<div class="c-head"><h1>' + (reading ? '原题语境' : '词义与搭配') +
-    '</h1><button class="btn small ghost" id="newRound">换一关</button></div><div class="control">' +
+    '</h1>' + (ended ? '' : '<button class="btn small ghost" id="newRound">' + (reading ? '换一关' : '换题') +
+    '</button>') + '</div><div class="control">' +
     '<select id="filter" aria-label="训练范围">' + scopes.map(([value, label]) => '<option value="' +
       h(value) + '"' + (session.filter === value ? ' selected' : '') + '>' + h(label) + '</option>').join('') +
-    '</select></div>' + modebar + '<div class="c-session"><b>' + (reading ? 'LV2.5 · ' : '') + title + '</b></div>';
-  el('progressFill').style.width = session.results.length / session.tasks.length * 100 + '%';
-  el('progressCount').innerHTML = '<b>' + session.results.length + '</b> / ' + session.tasks.length;
-  el('result').replaceChildren();
-  if (session.submitted) renderSelectionSummary(session, reading);
-  else renderSelectionQuestion(session, reading);
+    '</select></div>' + modebar + (title ? '<div class="c-session"><b>' + (reading ? 'LV2.5 · ' : '') + title + '</b></div>' : '');
+  if (ended) renderStageEnd(session);
+  else {
+    if (reading) {
+      el('progressFill').style.width = session.results.length / session.tasks.length * 100 + '%';
+      el('progressCount').innerHTML = '<b>' + session.results.length + '</b> / ' + session.tasks.length;
+    }
+    el('result').replaceChildren();
+    if (session.submitted) renderSelectionSummary(session, reading);
+    else renderSelectionQuestion(session, reading);
+  }
   observeDock();
   el('localInfo').textContent = '专项练习记录：' + records.length + ' 条，保存在本机。';
 }
@@ -567,10 +747,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  if(d.selectionOption){answerSelection(d.selectionOption);return;}
  if(b.id==='selectionSkip'){answerSelection(null,true);return;}
  if(b.id==='selectionNext'){nextSelectionItem();return;}
+ if(b.id==='nextStageCycle'){startNextStageCycle();return;}
  if(b.id==='selectionStart'){selectionAssist('start');return;}
  if(b.id==='selectionRead'){selectionAssist('read');return;}
  if(b.id==='selectionHint'){selectionAssist('hint');return;}
- if(d.lv){setStage(+d.lv);return;}if(d.side){matchPick(d.side,d.word);return;}if(d.jump){jumpTo(d.jump);return;}if(d.blank){pickBlank(d.blank);return;}if(d.option){choose(d.option);return;}if(d.hint){let s=S();s.hintOpen[d.hint]=!s.hintOpen[d.hint];if(s.hintOpen[d.hint])s.hintUsed[d.hint]=true;render();return;}if(b.id==='toggleBank'){let s=S();s.bankCollapsed=!s.bankCollapsed;render();return;}if(b.id==='prevQuestion'){navigateStep(-1);return;}if(b.id==='nextQuestion'){navigateStep(1);return;}if(b.id==='nextCycle'){startNextMatchCycle();return;}if(b.id==='allRemaining'){changeFilter('all');return;}if(b.id==='newRound'){newRound();return;}if(b.id==='nextBlank'){moveNext(S());return;}if(b.id==='clearAnswer'){clearAnswer();return;}if(b.id==='rootReset'){changeForm(S().answers[S().active].root);render();return;}if(b.id==='submit'){submit();return;}if(b.id==='repeat'){repeat();return;}if(b.id==='advance'){newRound(false);return;}if(b.id==='submitReading'){submitReading();return;}if(b.id==='exportLog'){exportLog();return;}if(b.id==='clearLog'&&confirm('清空本机的专项练习和配对进度？')){records=[];matchCycle={number:1,matched:new Set()};states={};try{localStorage.removeItem(STORAGE)}catch(e){}saveMatchCycle();render();toast('已清空专项记录');}});
+ if(d.lv){setStage(+d.lv);return;}if(d.side){matchPick(d.side,d.word);return;}if(d.jump){jumpTo(d.jump);return;}if(d.blank){pickBlank(d.blank);return;}if(d.option){choose(d.option);return;}if(d.hint){let s=S();s.hintOpen[d.hint]=!s.hintOpen[d.hint];if(s.hintOpen[d.hint])s.hintUsed[d.hint]=true;render();return;}if(b.id==='toggleBank'){let s=S();s.bankCollapsed=!s.bankCollapsed;render();return;}if(b.id==='prevQuestion'){navigateStep(-1);return;}if(b.id==='nextQuestion'){navigateStep(1);return;}if(b.id==='nextCycle'){startNextMatchCycle();return;}if(b.id==='allRemaining'){changeFilter('all');return;}if(b.id==='newRound'){newRound();return;}if(b.id==='nextBlank'){moveNext(S());return;}if(b.id==='clearAnswer'){clearAnswer();return;}if(b.id==='rootReset'){changeForm(S().answers[S().active].root);render();return;}if(b.id==='submit'){submit();return;}if(b.id==='repeat'){repeat();return;}if(b.id==='advance'){newRound(false);return;}if(b.id==='submitReading'){submitReading();return;}if(b.id==='exportLog'){exportLog();return;}if(b.id==='clearLog'&&confirm('清空本机的专项练习和配对进度？')){records=[];matchCycle={number:1,matched:new Set()};states={};try{localStorage.removeItem(STORAGE);localStorage.removeItem(STAGE_CYCLE_STORAGE)}catch(e){}stageCycles=loadStageCycles(false);saveMatchCycle();saveStageCycles();render();toast('已清空专项记录');}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){changeFilter(e.target.value);return;}if(e.target.name==='rc'){S().readingChoice=Number(e.target.value);render();}});
 document.addEventListener('input',e=>{if(e.target.id==='formInput')changeForm(e.target.value);});
 document.addEventListener('keydown',e=>{if(e.target.id==='formInput'&&e.key==='Enter'){e.preventDefault();navigateStep(1);}});
